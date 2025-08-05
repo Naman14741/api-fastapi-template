@@ -15,14 +15,15 @@ from sqlalchemy.ext.asyncio import (
 from api.core.database import Base
 from api.core.config import settings
 from api.main import app as fastapi_app
-from api.src.keywords.models import User
 
 # Test database URL for SQLite
 TEST_DATABASE_URL = "sqlite+aiosqlite:///./test.db"
 
-default_user_id = uuid.UUID("b75365d9-7bf9-4f54-add5-aeab333a087b")
-default_user_email = "test@example.com"
-default_user_password = "testpassword123"
+# Mock user data for testing
+MOCK_USER_ID = uuid.UUID("a1b2c3d4-e5f6-7890-1234-567890abcdef")
+MOCK_USER_ROLE_ADMIN = "admin"
+MOCK_USER_ROLE_LEADER = "leader"
+MOCK_USER_ROLE_STAFF = "staff"
 
 
 @pytest_asyncio.fixture(scope="session")
@@ -91,23 +92,85 @@ async def client(session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
     fastapi_app.dependency_overrides.clear()
 
 
-@pytest_asyncio.fixture(scope="function")
-async def default_user(session: AsyncSession) -> AsyncGenerator[User, None]:
-    """Create a test user."""
-    default_user = User(
-        id=default_user_id,
-        email=default_user_email,
-        password=default_user_password,
-    )
-    session.add(default_user)
-    await session.commit()
-    await session.refresh(default_user)
-    yield default_user
+@pytest.fixture
+def auth_settings():
+    """Configure authentication settings for testing."""
+    # Store original settings
+    original_auth_enabled = settings.AUTH_ENABLED
+    original_mock_user_id = settings.MOCK_USER_ID
+    original_mock_user_role = settings.MOCK_USER_ROLE
+    
+    # Set test settings
+    settings.AUTH_ENABLED = False
+    settings.MOCK_USER_ID = MOCK_USER_ID
+    settings.MOCK_USER_ROLE = MOCK_USER_ROLE_STAFF
+    
+    yield settings
+    
+    # Restore original settings
+    settings.AUTH_ENABLED = original_auth_enabled
+    settings.MOCK_USER_ID = original_mock_user_id
+    settings.MOCK_USER_ROLE = original_mock_user_role
 
 
-@pytest_asyncio.fixture(scope="function")
-async def default_user_headers(default_user: User) -> dict[str, str]:
-    """Get headers with authentication token for test user."""
-    # Note: You'll need to implement your own token creation logic here
-    # based on your authentication system
-    return {"Authorization": f"Bearer test_token"}
+@pytest.fixture
+def admin_settings():
+    """Configure authentication settings for admin user testing."""
+    # Store original settings
+    original_auth_enabled = settings.AUTH_ENABLED
+    original_mock_user_id = settings.MOCK_USER_ID
+    original_mock_user_role = settings.MOCK_USER_ROLE
+    
+    # Set test settings
+    settings.AUTH_ENABLED = False
+    settings.MOCK_USER_ID = MOCK_USER_ID
+    settings.MOCK_USER_ROLE = MOCK_USER_ROLE_ADMIN
+    
+    yield settings
+    
+    # Restore original settings
+    settings.AUTH_ENABLED = original_auth_enabled
+    settings.MOCK_USER_ID = original_mock_user_id
+    settings.MOCK_USER_ROLE = original_mock_user_role
+
+
+@pytest.fixture
+def leader_settings():
+    """Configure authentication settings for leader user testing."""
+    # Store original settings
+    original_auth_enabled = settings.AUTH_ENABLED
+    original_mock_user_id = settings.MOCK_USER_ID
+    original_mock_user_role = settings.MOCK_USER_ROLE
+    
+    # Set test settings
+    settings.AUTH_ENABLED = False
+    settings.MOCK_USER_ID = MOCK_USER_ID
+    settings.MOCK_USER_ROLE = MOCK_USER_ROLE_LEADER
+    
+    yield settings
+    
+    # Restore original settings
+    settings.AUTH_ENABLED = original_auth_enabled
+    settings.MOCK_USER_ID = original_mock_user_id
+    settings.MOCK_USER_ROLE = original_mock_user_role
+
+
+@pytest.fixture
+def staff_settings():
+    """Configure authentication settings for staff user testing."""
+    # Store original settings
+    original_auth_enabled = settings.AUTH_ENABLED
+    original_mock_user_id = settings.MOCK_USER_ID
+    original_mock_user_role = settings.MOCK_USER_ROLE
+    
+    # Set test settings
+    settings.AUTH_ENABLED = False
+    settings.MOCK_USER_ID = MOCK_USER_ID
+    settings.MOCK_USER_ROLE = MOCK_USER_ROLE_STAFF
+    
+    yield settings
+    
+    # Restore original settings
+    settings.AUTH_ENABLED = original_auth_enabled
+    settings.MOCK_USER_ID = original_mock_user_id
+    settings.MOCK_USER_ROLE = original_mock_user_role

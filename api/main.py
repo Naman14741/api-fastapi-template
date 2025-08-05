@@ -4,6 +4,7 @@ from api.core.config import settings
 from api.core.logging import get_logger, setup_logging
 from api.src.keywords.routes import router as keywords_router
 from api.utils.migrations import run_migrations
+from api.core.middleware import auth_middleware
 
 # Set up logging configuration
 setup_logging()
@@ -18,6 +19,9 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     debug=settings.DEBUG,
 )
+
+# Add middleware
+app.middleware("http")(auth_middleware)
 
 # Include routers
 app.include_router(keywords_router)

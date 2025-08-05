@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 
@@ -126,13 +126,13 @@ async def get_domain(
 @router.post("/domains/", response_model=DomainResponse, status_code=status.HTTP_201_CREATED, tags=["domains"])
 async def create_domain(
     domain_data: DomainCreate,
+    request: Request,
     service: DomainService = Depends(get_domain_service),
-    
 ) -> DomainResponse:
     """Create a new domain."""
     logger.debug("Creating new domain")
     try:
-        domain = await service.create_domain(domain_data)
+        domain = await service.create_domain(domain_data, request.state.user_id)
         logger.info(f"Created domain {domain.id}")
         return domain
     except Exception as e:
@@ -144,13 +144,13 @@ async def create_domain(
 async def update_domain(
     domain_id: uuid.UUID,
     domain_data: DomainUpdate,
+    request: Request,
     service: DomainService = Depends(get_domain_service),
-    
 ) -> DomainResponse:
     """Update domain by ID."""
     logger.debug(f"Updating domain {domain_id}")
     try:
-        domain = await service.update_domain(domain_id, domain_data)
+        domain = await service.update_domain(domain_id, domain_data, request.state.user_id)
         logger.info(f"Updated domain {domain_id}")
         return domain
     except Exception as e:
@@ -228,13 +228,13 @@ async def get_niches_by_domain(
 @router.post("/niches/", response_model=NicheResponse, status_code=status.HTTP_201_CREATED, tags=["niches"])
 async def create_niche(
     niche_data: NicheCreate,
+    request: Request,
     service: NicheService = Depends(get_niche_service),
-    
 ) -> NicheResponse:
     """Create a new niche."""
     logger.debug("Creating new niche")
     try:
-        niche = await service.create_niche(niche_data)
+        niche = await service.create_niche(niche_data, request.state.user_id)
         logger.info(f"Created niche {niche.id}")
         return niche
     except Exception as e:
@@ -246,13 +246,13 @@ async def create_niche(
 async def update_niche(
     niche_id: uuid.UUID,
     niche_data: NicheUpdate,
+    request: Request,
     service: NicheService = Depends(get_niche_service),
-    
 ) -> NicheResponse:
     """Update niche by ID."""
     logger.debug(f"Updating niche {niche_id}")
     try:
-        niche = await service.update_niche(niche_id, niche_data)
+        niche = await service.update_niche(niche_id, niche_data, request.state.user_id)
         logger.info(f"Updated niche {niche_id}")
         return niche
     except Exception as e:
@@ -330,13 +330,13 @@ async def get_subniches_by_niche(
 @router.post("/subniches/", response_model=SubnicheResponse, status_code=status.HTTP_201_CREATED, tags=["subniches"])
 async def create_subniche(
     subniche_data: SubnicheCreate,
+    request: Request,
     service: SubnicheService = Depends(get_subniche_service),
-    
 ) -> SubnicheResponse:
     """Create a new subniche."""
     logger.debug("Creating new subniche")
     try:
-        subniche = await service.create_subniche(subniche_data)
+        subniche = await service.create_subniche(subniche_data, request.state.user_id)
         logger.info(f"Created subniche {subniche.id}")
         return subniche
     except Exception as e:
@@ -348,13 +348,13 @@ async def create_subniche(
 async def update_subniche(
     subniche_id: uuid.UUID,
     subniche_data: SubnicheUpdate,
+    request: Request,
     service: SubnicheService = Depends(get_subniche_service),
-    
 ) -> SubnicheResponse:
     """Update subniche by ID."""
     logger.debug(f"Updating subniche {subniche_id}")
     try:
-        subniche = await service.update_subniche(subniche_id, subniche_data)
+        subniche = await service.update_subniche(subniche_id, subniche_data, request.state.user_id)
         logger.info(f"Updated subniche {subniche_id}")
         return subniche
     except Exception as e:
@@ -381,13 +381,14 @@ async def delete_subniche(
 # ===== Keyword Routes =====
 @router.get("/", response_model=list[KeywordResponse], tags=["keywords"])
 async def get_all_keywords(
+    request: Request,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> list[KeywordResponse]:
     """Get all keywords."""
     logger.debug("Fetching all keywords")
     try:
-        keywords = await service.get_all_keywords()
+        is_leader = "leader" in request.state.user_role.lower()
+        keywords = await service.get_all_keywords(request.state.user_id, is_leader)
         logger.info(f"Retrieved {len(keywords)} keywords")
         return keywords
     except Exception as e:
@@ -485,13 +486,13 @@ async def get_favorite_keywords(
 @router.post("/", response_model=KeywordResponse, status_code=status.HTTP_201_CREATED, tags=["keywords"])
 async def create_keyword(
     keyword_data: KeywordCreate,
+    request: Request,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> KeywordResponse:
     """Create a new keyword."""
     logger.debug("Creating new keyword")
     try:
-        keyword = await service.create_keyword(keyword_data)
+        keyword = await service.create_keyword(keyword_data, request.state.user_id)
         logger.info(f"Created keyword {keyword.id}")
         return keyword
     except Exception as e:
@@ -503,13 +504,13 @@ async def create_keyword(
 async def update_keyword(
     keyword_id: uuid.UUID,
     keyword_data: KeywordUpdate,
+    request: Request,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> KeywordResponse:
     """Update keyword by ID."""
     logger.debug(f"Updating keyword {keyword_id}")
     try:
-        keyword = await service.update_keyword(keyword_id, keyword_data)
+        keyword = await service.update_keyword(keyword_id, keyword_data, request.state.user_id)
         logger.info(f"Updated keyword {keyword_id}")
         return keyword
     except Exception as e:

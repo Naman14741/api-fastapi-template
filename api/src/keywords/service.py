@@ -36,9 +36,9 @@ class DomainService:
     def __init__(self, repository: DomainRepository):
         self.repository = repository
 
-    async def create_domain(self, domain_data: DomainCreate) -> DomainResponse:
+    async def create_domain(self, domain_data: DomainCreate, user_id: str) -> DomainResponse:
         """Create a new domain."""
-        domain = await self.repository.create(domain_data)
+        domain = await self.repository.create(domain_data, user_id)
         return DomainResponse.model_validate(domain)
 
     async def get_domain(self, domain_id: uuid.UUID) -> DomainResponse:
@@ -51,9 +51,9 @@ class DomainService:
         domains = await self.repository.get_all()
         return [DomainResponse.model_validate(domain) for domain in domains]
 
-    async def update_domain(self, domain_id: uuid.UUID, domain_data: DomainUpdate) -> DomainResponse:
+    async def update_domain(self, domain_id: uuid.UUID, domain_data: DomainUpdate, user_id: str) -> DomainResponse:
         """Update domain by ID."""
-        domain = await self.repository.update(domain_id, domain_data)
+        domain = await self.repository.update(domain_id, domain_data, user_id)
         return DomainResponse.model_validate(domain)
 
     async def delete_domain(self, domain_id: uuid.UUID) -> None:
@@ -68,9 +68,9 @@ class NicheService:
     def __init__(self, repository: NicheRepository):
         self.repository = repository
 
-    async def create_niche(self, niche_data: NicheCreate) -> NicheResponse:
+    async def create_niche(self, niche_data: NicheCreate, user_id: str) -> NicheResponse:
         """Create a new niche."""
-        niche = await self.repository.create(niche_data)
+        niche = await self.repository.create(niche_data, user_id)
         return NicheResponse.model_validate(niche)
 
     async def get_niche(self, niche_id: uuid.UUID) -> NicheResponse:
@@ -88,9 +88,9 @@ class NicheService:
         niches = await self.repository.get_by_domain_id(domain_id)
         return [NicheResponse.model_validate(niche) for niche in niches]
 
-    async def update_niche(self, niche_id: uuid.UUID, niche_data: NicheUpdate) -> NicheResponse:
+    async def update_niche(self, niche_id: uuid.UUID, niche_data: NicheUpdate, user_id: str) -> NicheResponse:
         """Update niche by ID."""
-        niche = await self.repository.update(niche_id, niche_data)
+        niche = await self.repository.update(niche_id, niche_data, user_id)
         return NicheResponse.model_validate(niche)
 
     async def delete_niche(self, niche_id: uuid.UUID) -> None:
@@ -105,9 +105,9 @@ class SubnicheService:
     def __init__(self, repository: SubnicheRepository):
         self.repository = repository
 
-    async def create_subniche(self, subniche_data: SubnicheCreate) -> SubnicheResponse:
+    async def create_subniche(self, subniche_data: SubnicheCreate, user_id: str) -> SubnicheResponse:
         """Create a new subniche."""
-        subniche = await self.repository.create(subniche_data)
+        subniche = await self.repository.create(subniche_data, user_id)
         return SubnicheResponse.model_validate(subniche)
 
     async def get_subniche(self, subniche_id: uuid.UUID) -> SubnicheResponse:
@@ -125,9 +125,9 @@ class SubnicheService:
         subniches = await self.repository.get_by_niche_id(niche_id)
         return [SubnicheResponse.model_validate(subniche) for subniche in subniches]
 
-    async def update_subniche(self, subniche_id: uuid.UUID, subniche_data: SubnicheUpdate) -> SubnicheResponse:
+    async def update_subniche(self, subniche_id: uuid.UUID, subniche_data: SubnicheUpdate, user_id: str) -> SubnicheResponse:
         """Update subniche by ID."""
-        subniche = await self.repository.update(subniche_id, subniche_data)
+        subniche = await self.repository.update(subniche_id, subniche_data, user_id)
         return SubnicheResponse.model_validate(subniche)
 
     async def delete_subniche(self, subniche_id: uuid.UUID) -> None:
@@ -142,9 +142,9 @@ class KeywordService:
     def __init__(self, repository: KeywordRepository):
         self.repository = repository
 
-    async def create_keyword(self, keyword_data: KeywordCreate) -> KeywordResponse:
+    async def create_keyword(self, keyword_data: KeywordCreate, user_id: str) -> KeywordResponse:
         """Create a new keyword."""
-        keyword = await self.repository.create(keyword_data)
+        keyword = await self.repository.create(keyword_data, user_id)
         return KeywordResponse.model_validate(keyword)
 
     async def get_keyword(self, keyword_id: uuid.UUID) -> KeywordResponse:
@@ -152,9 +152,9 @@ class KeywordService:
         keyword = await self.repository.get_by_id(keyword_id)
         return KeywordResponse.model_validate(keyword)
 
-    async def get_all_keywords(self) -> list[KeywordResponse]:
-        """Get all keywords."""
-        keywords = await self.repository.get_all()
+    async def get_all_keywords(self, user_id: str, is_leader: bool = False) -> list[KeywordResponse]:
+        """Get all keywords based on user role."""
+        keywords = await self.repository.get_all(user_id, is_leader)
         return [KeywordResponse.model_validate(keyword) for keyword in keywords]
 
     async def get_keywords_by_domain(self, domain_id: uuid.UUID) -> list[KeywordResponse]:
@@ -172,16 +172,14 @@ class KeywordService:
         keywords = await self.repository.get_by_subniche_id(subniche_id)
         return [KeywordResponse.model_validate(keyword) for keyword in keywords]
 
-
-
     async def get_favorite_keywords(self) -> list[KeywordResponse]:
         """Get favorite keywords."""
         keywords = await self.repository.get_favorites()
         return [KeywordResponse.model_validate(keyword) for keyword in keywords]
 
-    async def update_keyword(self, keyword_id: uuid.UUID, keyword_data: KeywordUpdate) -> KeywordResponse:
+    async def update_keyword(self, keyword_id: uuid.UUID, keyword_data: KeywordUpdate, user_id: str) -> KeywordResponse:
         """Update keyword by ID."""
-        keyword = await self.repository.update(keyword_id, keyword_data)
+        keyword = await self.repository.update(keyword_id, keyword_data, user_id)
         return KeywordResponse.model_validate(keyword)
 
     async def delete_keyword(self, keyword_id: uuid.UUID) -> None:

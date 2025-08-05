@@ -35,9 +35,12 @@ class DomainRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, domain_data: DomainCreate) -> Domain:
+    async def create(self, domain_data: DomainCreate, user_id: str) -> Domain:
         """Create a new domain."""
-        domain = Domain(**domain_data.model_dump())
+        domain_dict = domain_data.model_dump()
+        domain_dict["created_by"] = user_id
+        
+        domain = Domain(**domain_dict)
         try:
             self.session.add(domain)
             await self.session.commit()
@@ -65,12 +68,14 @@ class DomainRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, domain_id: uuid.UUID, domain_data: DomainUpdate) -> Domain:
+    async def update(self, domain_id: uuid.UUID, domain_data: DomainUpdate, user_id: str) -> Domain:
         """Update domain by ID."""
         update_data = domain_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
 
+        update_data["updated_by"] = user_id
+        
         query = update(Domain).where(Domain.id == domain_id).values(**update_data)
         result = await self.session.execute(query)
 
@@ -98,7 +103,7 @@ class NicheRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, niche_data: NicheCreate) -> Niche:
+    async def create(self, niche_data: NicheCreate, user_id: str) -> Niche:
         """Create a new niche."""
         # Validate domain exists
         domain_query = select(Domain).where(Domain.id == niche_data.domain_id)
@@ -108,7 +113,10 @@ class NicheRepository:
         if not domain:
             raise ValidationException(f"Domain with id {niche_data.domain_id} does not exist")
         
-        niche = Niche(**niche_data.model_dump())
+        niche_dict = niche_data.model_dump()
+        niche_dict["created_by"] = user_id
+        
+        niche = Niche(**niche_dict)
         try:
             self.session.add(niche)
             await self.session.commit()
@@ -142,11 +150,13 @@ class NicheRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, niche_id: uuid.UUID, niche_data: NicheUpdate) -> Niche:
+    async def update(self, niche_id: uuid.UUID, niche_data: NicheUpdate, user_id: str) -> Niche:
         """Update niche by ID."""
         update_data = niche_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
+
+        update_data["updated_by"] = user_id
 
         # Validate domain exists if domain_id is being updated
         if "domain_id" in update_data:
@@ -184,7 +194,7 @@ class SubnicheRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, subniche_data: SubnicheCreate) -> Subniche:
+    async def create(self, subniche_data: SubnicheCreate, user_id: str) -> Subniche:
         """Create a new subniche."""
         # Validate niche exists
         niche_query = select(Niche).where(Niche.id == subniche_data.niche_id)
@@ -194,7 +204,10 @@ class SubnicheRepository:
         if not niche:
             raise ValidationException(f"Niche with id {subniche_data.niche_id} does not exist")
         
-        subniche = Subniche(**subniche_data.model_dump())
+        subniche_dict = subniche_data.model_dump()
+        subniche_dict["created_by"] = user_id
+        
+        subniche = Subniche(**subniche_dict)
         try:
             self.session.add(subniche)
             await self.session.commit()
@@ -228,11 +241,13 @@ class SubnicheRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, subniche_id: uuid.UUID, subniche_data: SubnicheUpdate) -> Subniche:
+    async def update(self, subniche_id: uuid.UUID, subniche_data: SubnicheUpdate, user_id: str) -> Subniche:
         """Update subniche by ID."""
         update_data = subniche_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
+
+        update_data["updated_by"] = user_id
 
         # Validate niche exists if niche_id is being updated
         if "niche_id" in update_data:
@@ -270,7 +285,7 @@ class KeywordRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, keyword_data: KeywordCreate) -> Keyword:
+    async def create(self, keyword_data: KeywordCreate, user_id: str) -> Keyword:
         """Create a new keyword."""
         # Validate domain exists
         domain_query = select(Domain).where(Domain.id == keyword_data.domain_id)
@@ -297,9 +312,12 @@ class KeywordRepository:
             if not subniche:
                 raise ValidationException(f"Subniche with id {keyword_data.sub_niche_id} does not exist")
         
-
+        # Add user information
+        keyword_dict = keyword_data.model_dump()
+        keyword_dict["created_by"] = user_id
+        keyword_dict["project_staff_id"] = user_id
         
-        keyword = Keyword(**keyword_data.model_dump())
+        keyword = Keyword(**keyword_dict)
         try:
             self.session.add(keyword)
             await self.session.commit()
@@ -319,9 +337,12 @@ class KeywordRepository:
                 "scheduler_config": keyword.scheduler_config,
                 "created_at": keyword.created_at,
                 "updated_at": keyword.updated_at,
+                "created_by": keyword.created_by,
+                "updated_by": keyword.updated_by,
                 "domain_id": keyword.domain_id,
                 "niche_id": keyword.niche_id,
                 "sub_niche_id": keyword.sub_niche_id,
+                "project_staff_id": keyword.project_staff_id,
             }
             
             history = KeywordHistory(**history_data)
@@ -345,9 +366,15 @@ class KeywordRepository:
             raise NotFoundException(f"Keyword with id {keyword_id} not found")
         return keyword
 
-    async def get_all(self) -> list[Keyword]:
-        """Get all keywords."""
-        query = select(Keyword)
+    async def get_all(self, user_id: str, is_leader: bool = False) -> list[Keyword]:
+        """Get all keywords based on user role."""
+        if is_leader:
+            # Leaders can see all keywords
+            query = select(Keyword)
+        else:
+            # Staff can only see their own keywords
+            query = select(Keyword).where(Keyword.project_staff_id == user_id)
+            
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
@@ -377,7 +404,7 @@ class KeywordRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, keyword_id: uuid.UUID, keyword_data: KeywordUpdate) -> Keyword:
+    async def update(self, keyword_id: uuid.UUID, keyword_data: KeywordUpdate, user_id: str) -> Keyword:
         """Update keyword by ID."""
         # Get the current keyword data before update
         current_keyword = await self.get_by_id(keyword_id)
@@ -386,6 +413,9 @@ class KeywordRepository:
         if not update_data:
             raise ValueError("No fields to update")
 
+        # Add user information
+        update_data["updated_by"] = user_id
+        
         # Validate foreign keys if they are being updated
         if "domain_id" in update_data:
             domain_query = select(Domain).where(Domain.id == update_data["domain_id"])
@@ -436,9 +466,12 @@ class KeywordRepository:
             "scheduler_config": updated_keyword.scheduler_config,
             "created_at": updated_keyword.created_at,
             "updated_at": updated_keyword.updated_at,
+            "created_by": updated_keyword.created_by,
+            "updated_by": updated_keyword.updated_by,
             "domain_id": updated_keyword.domain_id,
             "niche_id": updated_keyword.niche_id,
             "sub_niche_id": updated_keyword.sub_niche_id,
+            "project_staff_id": updated_keyword.project_staff_id,
         }
         
         history = KeywordHistory(**history_data)

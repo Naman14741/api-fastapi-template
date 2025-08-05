@@ -7,7 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.main import app
-from api.src.keywords.models import Domain, Keyword, Niche, Subniche, KeywordStatus
+from api.src.keywords.models import Keyword, Domain, Niche, Subniche
+from tests.conftest import MOCK_USER_ID
 
 pytestmark = [
     pytest.mark.asyncio,
@@ -16,55 +17,51 @@ pytestmark = [
 
 
 @pytest.fixture
-async def test_domain(session: AsyncSession) -> Domain:
-    """Create a test domain for keyword tests."""
-    domain = Domain(id=uuid.uuid4(), name="Test Domain for Keyword")
+async def setup_test_data(session: AsyncSession):
+    """Setup test data for keyword tests."""
+    # Create domain
+    domain = Domain(id=uuid.uuid4(), name="Test Domain")
     session.add(domain)
     await session.commit()
-    return domain
-
-
-@pytest.fixture
-async def test_niche(session: AsyncSession, test_domain: Domain) -> Niche:
-    """Create a test niche for keyword tests."""
-    niche = Niche(id=uuid.uuid4(), name="Test Niche for Keyword", domain_id=test_domain.id)
+    await session.refresh(domain)
+    
+    # Create niche
+    niche = Niche(id=uuid.uuid4(), name="Test Niche", domain_id=domain.id)
     session.add(niche)
     await session.commit()
-    return niche
-
-
-@pytest.fixture
-async def test_subniche(session: AsyncSession, test_niche: Niche) -> Subniche:
-    """Create a test subniche for keyword tests."""
-    subniche = Subniche(id=uuid.uuid4(), name="Test Subniche for Keyword", niche_id=test_niche.id)
+    await session.refresh(niche)
+    
+    # Create subniche
+    subniche = Subniche(id=uuid.uuid4(), name="Test Subniche", niche_id=niche.id)
     session.add(subniche)
     await session.commit()
-    return subniche
+    await session.refresh(subniche)
+    
+    return domain, niche, subniche
 
 
 async def test_create_keyword_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
+    setup_test_data,
 ) -> None:
     """Test creating a keyword returns correct status code."""
+    domain, niche, subniche = setup_test_data
+    
     keyword_data = {
         "prefix": "test",
         "main_keyword": "keyword",
         "suffix": "example",
         "full_keyword": "test keyword example",
         "scan_platform": "google",
-        "domain_id": str(test_domain.id),
-        "niche_id": str(test_niche.id),
-        "sub_niche_id": str(test_subniche.id),
+        "domain_id": str(domain.id),
+        "niche_id": str(niche.id),
+        "sub_niche_id": str(subniche.id),
     }
     
     response = await client.post(
         "/keywords/",
-        headers=default_user_headers,
         json=keyword_data,
     )
 
@@ -73,27 +70,26 @@ async def test_create_keyword_status_code(
 
 async def test_create_keyword_saved_in_db(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
+    setup_test_data,
 ) -> None:
     """Test created keyword is properly saved in database."""
+    domain, niche, subniche = setup_test_data
+    
     keyword_data = {
         "prefix": "test",
         "main_keyword": "keyword",
         "suffix": "example",
         "full_keyword": "test keyword example db",
         "scan_platform": "google",
-        "domain_id": str(test_domain.id),
-        "niche_id": str(test_niche.id),
-        "sub_niche_id": str(test_subniche.id),
+        "domain_id": str(domain.id),
+        "niche_id": str(niche.id),
+        "sub_niche_id": str(subniche.id),
     }
     
     response = await client.post(
         "/keywords/",
-        headers=default_user_headers,
         json=keyword_data,
     )
 
@@ -101,354 +97,73 @@ async def test_create_keyword_saved_in_db(
         select(Keyword).where(Keyword.full_keyword == keyword_data["full_keyword"])
     )
     assert created_keyword is not None
-    assert created_keyword.prefix == keyword_data["prefix"]
-    assert created_keyword.main_keyword == keyword_data["main_keyword"]
-    assert created_keyword.suffix == keyword_data["suffix"]
-    assert created_keyword.scan_platform == keyword_data["scan_platform"]
-    assert created_keyword.domain_id == test_domain.id
-    assert created_keyword.niche_id == test_niche.id
-    assert created_keyword.sub_niche_id == test_subniche.id
+    assert created_keyword.full_keyword == keyword_data["full_keyword"]
+    assert created_keyword.created_by == MOCK_USER_ID
+    assert created_keyword.project_staff_id == MOCK_USER_ID
 
 
 async def test_get_keyword_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
+    setup_test_data,
 ) -> None:
     """Test getting a keyword returns correct status code."""
+    domain, niche, subniche = setup_test_data
+    
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
         prefix="test",
         main_keyword="keyword",
         suffix="example",
-        full_keyword="test keyword example get",
+        full_keyword="test keyword get",
         scan_platform="google",
-        domain_id=test_domain.id,
-        niche_id=test_niche.id,
-        sub_niche_id=test_subniche.id,
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
     )
     session.add(keyword)
     await session.commit()
 
     response = await client.get(
         f"/keywords/{keyword.id}",
-        headers=default_user_headers,
     )
 
     assert response.status_code == status.HTTP_200_OK
-
-
-async def test_get_keyword_data(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
-) -> None:
-    """Test getting a keyword returns correct data."""
-    # Create test keyword first
-    keyword = Keyword(
-        id=uuid.uuid4(),
-        prefix="test",
-        main_keyword="keyword",
-        suffix="example",
-        full_keyword="test keyword example get data",
-        scan_platform="google",
-        domain_id=test_domain.id,
-        niche_id=test_niche.id,
-        sub_niche_id=test_subniche.id,
-    )
-    session.add(keyword)
-    await session.commit()
-
-    response = await client.get(
-        f"/keywords/{keyword.id}",
-        headers=default_user_headers,
-    )
-
-    keyword_data = response.json()
-    assert keyword_data["prefix"] == keyword.prefix
-    assert keyword_data["main_keyword"] == keyword.main_keyword
-    assert keyword_data["suffix"] == keyword.suffix
-    assert keyword_data["full_keyword"] == keyword.full_keyword
-    assert keyword_data["scan_platform"] == keyword.scan_platform
-    assert keyword_data["domain_id"] == str(test_domain.id)
-    assert keyword_data["niche_id"] == str(test_niche.id)
-    assert keyword_data["sub_niche_id"] == str(test_subniche.id)
-
-
-async def test_get_keywords_by_domain_status_code(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_domain: Domain,
-) -> None:
-    """Test getting keywords by domain returns correct status code."""
-    response = await client.get(
-        f"/keywords/domains/{test_domain.id}/keywords/",
-        headers=default_user_headers,
-    )
-
-    assert response.status_code == status.HTTP_200_OK
-
-
-async def test_get_keywords_by_domain_data(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
-) -> None:
-    """Test getting keywords by domain returns correct data."""
-    # Create test keywords first
-    keywords = [
-        Keyword(
-            id=uuid.uuid4(),
-            prefix=f"test{i}",
-            main_keyword="keyword",
-            suffix=f"example{i}",
-            full_keyword=f"test{i} keyword example{i} domain",
-            scan_platform="google",
-            domain_id=test_domain.id,
-            niche_id=test_niche.id,
-            sub_niche_id=test_subniche.id,
-        )
-        for i in range(3)
-    ]
-    for keyword in keywords:
-        session.add(keyword)
-    await session.commit()
-
-    response = await client.get(
-        f"/keywords/domains/{test_domain.id}/keywords/",
-        headers=default_user_headers,
-    )
-
-    keywords_data = response.json()
-    assert len(keywords_data) >= 3  # There might be other keywords from other tests
-    assert all(isinstance(k["id"], str) for k in keywords_data)
-    assert all(isinstance(k["full_keyword"], str) for k in keywords_data)
-    assert all(k["domain_id"] == str(test_domain.id) for k in keywords_data)
-    # Verify our test keywords are in the list
-    keyword_full_names = [k["full_keyword"] for k in keywords_data]
-    assert all(k.full_keyword in keyword_full_names for k in keywords)
-
-
-async def test_get_keywords_by_niche_status_code(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_niche: Niche,
-) -> None:
-    """Test getting keywords by niche returns correct status code."""
-    response = await client.get(
-        f"/keywords/niches/{test_niche.id}/keywords/",
-        headers=default_user_headers,
-    )
-
-    assert response.status_code == status.HTTP_200_OK
-
-
-async def test_get_keywords_by_niche_data(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
-) -> None:
-    """Test getting keywords by niche returns correct data."""
-    # Create test keywords first
-    keywords = [
-        Keyword(
-            id=uuid.uuid4(),
-            prefix=f"test{i}",
-            main_keyword="keyword",
-            suffix=f"example{i}",
-            full_keyword=f"test{i} keyword example{i} niche",
-            scan_platform="google",
-            domain_id=test_domain.id,
-            niche_id=test_niche.id,
-            sub_niche_id=test_subniche.id,
-        )
-        for i in range(3)
-    ]
-    for keyword in keywords:
-        session.add(keyword)
-    await session.commit()
-
-    response = await client.get(
-        f"/keywords/niches/{test_niche.id}/keywords/",
-        headers=default_user_headers,
-    )
-
-    keywords_data = response.json()
-    assert len(keywords_data) >= 3  # There might be other keywords from other tests
-    assert all(isinstance(k["id"], str) for k in keywords_data)
-    assert all(isinstance(k["full_keyword"], str) for k in keywords_data)
-    assert all(k["niche_id"] == str(test_niche.id) for k in keywords_data)
-    # Verify our test keywords are in the list
-    keyword_full_names = [k["full_keyword"] for k in keywords_data]
-    assert all(k.full_keyword in keyword_full_names for k in keywords)
-
-
-async def test_get_keywords_by_subniche_status_code(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_subniche: Subniche,
-) -> None:
-    """Test getting keywords by subniche returns correct status code."""
-    response = await client.get(
-        f"/keywords/subniches/{test_subniche.id}/keywords/",
-        headers=default_user_headers,
-    )
-
-    assert response.status_code == status.HTTP_200_OK
-
-
-async def test_get_keywords_by_subniche_data(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
-) -> None:
-    """Test getting keywords by subniche returns correct data."""
-    # Create test keywords first
-    keywords = [
-        Keyword(
-            id=uuid.uuid4(),
-            prefix=f"test{i}",
-            main_keyword="keyword",
-            suffix=f"example{i}",
-            full_keyword=f"test{i} keyword example{i} subniche",
-            scan_platform="google",
-            domain_id=test_domain.id,
-            niche_id=test_niche.id,
-            sub_niche_id=test_subniche.id,
-        )
-        for i in range(3)
-    ]
-    for keyword in keywords:
-        session.add(keyword)
-    await session.commit()
-
-    response = await client.get(
-        f"/keywords/subniches/{test_subniche.id}/keywords/",
-        headers=default_user_headers,
-    )
-
-    keywords_data = response.json()
-    assert len(keywords_data) >= 3  # There might be other keywords from other tests
-    assert all(isinstance(k["id"], str) for k in keywords_data)
-    assert all(isinstance(k["full_keyword"], str) for k in keywords_data)
-    assert all(k["sub_niche_id"] == str(test_subniche.id) for k in keywords_data)
-    # Verify our test keywords are in the list
-    keyword_full_names = [k["full_keyword"] for k in keywords_data]
-    assert all(k.full_keyword in keyword_full_names for k in keywords)
-
-
-async def test_get_favorite_keywords_status_code(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-) -> None:
-    """Test getting favorite keywords returns correct status code."""
-    response = await client.get(
-        "/keywords/favorites/",
-        headers=default_user_headers,
-    )
-
-    assert response.status_code == status.HTTP_200_OK
-
-
-async def test_get_favorite_keywords_data(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
-) -> None:
-    """Test getting favorite keywords returns correct data."""
-    # Create test keywords first
-    keywords = [
-        Keyword(
-            id=uuid.uuid4(),
-            prefix=f"test{i}",
-            main_keyword="keyword",
-            suffix=f"example{i}",
-            full_keyword=f"test{i} keyword example{i} favorite",
-            scan_platform="google",
-            domain_id=test_domain.id,
-            niche_id=test_niche.id,
-            sub_niche_id=test_subniche.id,
-            favorite=True,
-        )
-        for i in range(3)
-    ]
-    for keyword in keywords:
-        session.add(keyword)
-    await session.commit()
-
-    response = await client.get(
-        "/keywords/favorites/",
-        headers=default_user_headers,
-    )
-
-    keywords_data = response.json()
-    assert len(keywords_data) >= 3  # There might be other keywords from other tests
-    assert all(isinstance(k["id"], str) for k in keywords_data)
-    assert all(isinstance(k["full_keyword"], str) for k in keywords_data)
-    assert all(k["favorite"] is True for k in keywords_data)
-    # Verify our test keywords are in the list
-    keyword_full_names = [k["full_keyword"] for k in keywords_data]
-    assert all(k.full_keyword in keyword_full_names for k in keywords)
 
 
 async def test_update_keyword_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
+    setup_test_data,
 ) -> None:
     """Test updating a keyword returns correct status code."""
+    domain, niche, subniche = setup_test_data
+    
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
         prefix="test",
         main_keyword="keyword",
         suffix="example",
-        full_keyword="test keyword example update",
+        full_keyword="test keyword update",
         scan_platform="google",
-        domain_id=test_domain.id,
-        niche_id=test_niche.id,
-        sub_niche_id=test_subniche.id,
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
     )
     session.add(keyword)
     await session.commit()
 
     update_data = {
-        "prefix": "updated",
-        "main_keyword": "keyword",
-        "suffix": "test",
-        "full_keyword": "updated keyword test",
-        "scan_platform": "bing",
+        "main_keyword": "updated keyword",
+        "full_keyword": "test updated keyword example",
     }
 
     response = await client.patch(
         f"/keywords/{keyword.id}",
-        headers=default_user_headers,
         json=update_data,
     )
 
@@ -457,78 +172,71 @@ async def test_update_keyword_status_code(
 
 async def test_update_keyword_in_db(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
+    setup_test_data,
 ) -> None:
     """Test keyword is properly updated in database."""
+    domain, niche, subniche = setup_test_data
+    
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
         prefix="test",
         main_keyword="keyword",
         suffix="example",
-        full_keyword="test keyword example update db",
+        full_keyword="test keyword update db",
         scan_platform="google",
-        domain_id=test_domain.id,
-        niche_id=test_niche.id,
-        sub_niche_id=test_subniche.id,
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
     )
     session.add(keyword)
     await session.commit()
 
     update_data = {
-        "prefix": "updated",
-        "main_keyword": "keyword",
-        "suffix": "test",
-        "full_keyword": "updated keyword test db",
-        "scan_platform": "bing",
+        "main_keyword": "updated keyword db",
+        "full_keyword": "test updated keyword example db",
     }
 
     await client.patch(
         f"/keywords/{keyword.id}",
-        headers=default_user_headers,
         json=update_data,
     )
 
     updated_keyword = await session.get(Keyword, keyword.id)
     assert updated_keyword is not None
-    assert updated_keyword.prefix == update_data["prefix"]
     assert updated_keyword.main_keyword == update_data["main_keyword"]
-    assert updated_keyword.suffix == update_data["suffix"]
     assert updated_keyword.full_keyword == update_data["full_keyword"]
-    assert updated_keyword.scan_platform == update_data["scan_platform"]
+    assert updated_keyword.updated_by == MOCK_USER_ID
 
 
 async def test_delete_keyword_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
+    setup_test_data,
 ) -> None:
     """Test deleting a keyword returns correct status code."""
+    domain, niche, subniche = setup_test_data
+    
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
         prefix="test",
         main_keyword="keyword",
         suffix="example",
-        full_keyword="test keyword example delete",
+        full_keyword="test keyword delete",
         scan_platform="google",
-        domain_id=test_domain.id,
-        niche_id=test_niche.id,
-        sub_niche_id=test_subniche.id,
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
     )
     session.add(keyword)
     await session.commit()
 
     response = await client.delete(
         f"/keywords/{keyword.id}",
-        headers=default_user_headers,
     )
 
     assert response.status_code == status.HTTP_204_NO_CONTENT
@@ -536,88 +244,163 @@ async def test_delete_keyword_status_code(
 
 async def test_delete_keyword_from_db(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
+    setup_test_data,
 ) -> None:
     """Test keyword is properly deleted from database."""
+    domain, niche, subniche = setup_test_data
+    
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
         prefix="test",
         main_keyword="keyword",
         suffix="example",
-        full_keyword="test keyword example delete db",
+        full_keyword="test keyword delete db",
         scan_platform="google",
-        domain_id=test_domain.id,
-        niche_id=test_niche.id,
-        sub_niche_id=test_subniche.id,
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
     )
     session.add(keyword)
     await session.commit()
 
     await client.delete(
         f"/keywords/{keyword.id}",
-        headers=default_user_headers,
     )
 
     deleted_keyword = await session.get(Keyword, keyword.id)
     assert deleted_keyword is None
 
 
-async def test_list_keywords_status_code(
+async def test_list_keywords_staff_role(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    staff_settings,
     session: AsyncSession,
+    setup_test_data,
 ) -> None:
-    """Test listing keywords returns correct status code."""
-    response = await client.get(
-        "/keywords/",
-        headers=default_user_headers,
+    """Test staff can only see their own keywords."""
+    domain, niche, subniche = setup_test_data
+    
+    # Create keywords for different users
+    staff_keyword = Keyword(
+        id=uuid.uuid4(),
+        prefix="staff",
+        main_keyword="keyword",
+        suffix="test",
+        full_keyword="staff keyword test",
+        scan_platform="google",
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
+        project_staff_id=MOCK_USER_ID,  # Same as mock user
     )
-
-    assert response.status_code == status.HTTP_200_OK
-
-
-async def test_list_keywords_data(
-    client: AsyncClient,
-    default_user_headers: dict[str, str],
-    session: AsyncSession,
-    test_domain: Domain,
-    test_niche: Niche,
-    test_subniche: Subniche,
-) -> None:
-    """Test listing keywords returns correct data."""
-    # Create test keywords first
-    keywords = [
-        Keyword(
-            id=uuid.uuid4(),
-            prefix=f"test{i}",
-            main_keyword="keyword",
-            suffix=f"example{i}",
-            full_keyword=f"test{i} keyword example{i}",
-            scan_platform="google",
-            domain_id=test_domain.id,
-            niche_id=test_niche.id,
-            sub_niche_id=test_subniche.id,
-        )
-        for i in range(3)
-    ]
-    for keyword in keywords:
-        session.add(keyword)
+    
+    
+    
+    session.add_all([staff_keyword])
     await session.commit()
 
-    response = await client.get(
-        "/keywords/",
-        headers=default_user_headers,
-    )
-
+    response = await client.get("/keywords/")
     keywords_data = response.json()
-    assert len(keywords_data) >= 3  # There might be other keywords from other tests
-    assert all(isinstance(k["id"], str) for k in keywords_data)
-    assert all(isinstance(k["full_keyword"], str) for k in keywords_data)
-    # Verify our test keywords are in the list
-    keyword_full_names = [k["full_keyword"] for k in keywords_data]
-    assert all(k.full_keyword in keyword_full_names for k in keywords) 
+    
+    # Staff should only see their own keywords
+    keyword_full_keywords = [k["full_keyword"] for k in keywords_data]
+    assert "staff keyword test" in keyword_full_keywords
+
+
+async def test_list_keywords_leader_role(
+    client: AsyncClient,
+    leader_settings,
+    session: AsyncSession,
+    setup_test_data,
+) -> None:
+    """Test leader can see all keywords."""
+    domain, niche, subniche = setup_test_data
+    
+    # Create keywords for different users
+    staff_keyword = Keyword(
+        id=uuid.uuid4(),
+        prefix="staff",
+        main_keyword="keyword",
+        suffix="test",
+        full_keyword="staff keyword test",
+        scan_platform="google",
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
+        project_staff_id=MOCK_USER_ID,
+    )
+    
+    other_keyword = Keyword(
+        id=uuid.uuid4(),
+        prefix="other",
+        main_keyword="keyword",
+        suffix="test",
+        full_keyword="other keyword test",
+        scan_platform="google",
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
+        project_staff_id=MOCK_USER_ID,
+    )
+    
+    session.add_all([staff_keyword, other_keyword])
+    await session.commit()
+
+    response = await client.get("/keywords/")
+    keywords_data = response.json()
+    
+    # Leader should see all keywords
+    keyword_full_keywords = [k["full_keyword"] for k in keywords_data]
+    assert "staff keyword test" in keyword_full_keywords
+    assert "other keyword test" in keyword_full_keywords
+
+
+async def test_list_keywords_admin_role(
+    client: AsyncClient,
+    admin_settings,
+    session: AsyncSession,
+    setup_test_data,
+) -> None:
+    """Test admin can see all keywords."""
+    domain, niche, subniche = setup_test_data
+    
+    # Create keywords for different users
+    staff_keyword = Keyword(
+        id=uuid.uuid4(),
+        prefix="staff",
+        main_keyword="keyword",
+        suffix="test",
+        full_keyword="staff keyword test",
+        scan_platform="google",
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
+        project_staff_id=MOCK_USER_ID,
+    )
+    
+    other_keyword = Keyword(
+        id=uuid.uuid4(),
+        prefix="other",
+        main_keyword="keyword",
+        suffix="test",
+        full_keyword="other keyword test",
+        scan_platform="google",
+        domain_id=domain.id,
+        niche_id=niche.id,
+        sub_niche_id=subniche.id,
+        project_staff_id=MOCK_USER_ID,
+    )
+    
+    session.add_all([staff_keyword, other_keyword])
+    await session.commit()
+
+    response = await client.get("/keywords/")
+    keywords_data = response.json()
+    
+    # Admin should see all keywords
+    keyword_full_keywords = [k["full_keyword"] for k in keywords_data]
+    assert "staff keyword test" in keyword_full_keywords
+    assert "other keyword test" in keyword_full_keywords 

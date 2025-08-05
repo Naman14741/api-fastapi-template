@@ -20,17 +20,6 @@ from sqlalchemy.orm import relationship
 from api.core.database import Base
 
 
-class User(Base):
-    """User model for database."""
-    __tablename__ = "tbl_users"
-
-    id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
-    email = Column(String(255), unique=True, nullable=False)
-    password = Column(String(255), nullable=False)
-    is_active = Column(Boolean, default=True, nullable=False)
-    created_at = Column(DateTime, nullable=False, default=datetime.now(UTC))
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.now(UTC))
-
 
 class KeywordStatus(str, Enum):
     """Enum for keyword status."""
@@ -53,6 +42,10 @@ class Domain(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     name = Column(String(255), unique=True, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=True, default=datetime.now(UTC))
+    updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=datetime.now(UTC))
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
 
     # Relationships
     niches = relationship("Niche", back_populates="domain")
@@ -66,6 +59,10 @@ class Niche(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     name = Column(String(255), unique=True, nullable=False)
     domain_id = Column(UUID(as_uuid=True), ForeignKey("tbl_domains.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=True, default=datetime.now(UTC))
+    updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=datetime.now(UTC))
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
 
     # Relationships
     domain = relationship("Domain", back_populates="niches")
@@ -80,6 +77,10 @@ class Subniche(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     name = Column(String(255), unique=True, nullable=False)
     niche_id = Column(UUID(as_uuid=True), ForeignKey("tbl_niches.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=True, default=datetime.now(UTC))
+    updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=datetime.now(UTC))
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
 
     # Relationships
     niche = relationship("Niche", back_populates="subniches")
@@ -103,8 +104,10 @@ class Keyword(Base):
     status_run = Column(SQLEnum(KeywordStatusRun), nullable=False, default=KeywordStatusRun.RUNNING)
     favorite = Column(Boolean, nullable=False, default=False)
     scheduler_config = Column(JSON, nullable=True)
-    created_at = Column(DateTime, nullable=False, default=datetime.now(UTC))
-    updated_at = Column(DateTime, nullable=True, onupdate=datetime.now(UTC))
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.now(UTC))
+    updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=datetime.now(UTC))
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
     domain_id = Column(UUID(as_uuid=True), ForeignKey("tbl_domains.id"), nullable=False)
     niche_id = Column(UUID(as_uuid=True), ForeignKey("tbl_niches.id"), nullable=False)
     sub_niche_id = Column(UUID(as_uuid=True), ForeignKey("tbl_subniches.id"), nullable=True)
@@ -124,7 +127,7 @@ class KeywordHistorySearch(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     search_results = Column(JSON, nullable=False)
-    search_date = Column(DateTime, nullable=False, default=datetime.now(UTC))
+    search_date = Column(DateTime(timezone=True), nullable=False, default=datetime.now(UTC))
     total_link_search = Column(Integer, default=0, nullable=False)
     total_link_search_new = Column(Integer, default=0, nullable=False)
     total_link_search_dup = Column(Integer, default=0, nullable=False)
@@ -141,7 +144,7 @@ class KeywordHistory(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     history_action = Column(String(50), nullable=False)  # e.g., INSERT, UPDATE, DEACTIVATE
-    history_timestamp = Column(DateTime, nullable=False, default=datetime.now(UTC))
+    history_timestamp = Column(DateTime(timezone=True), nullable=False, default=datetime.now(UTC))
 
     # Snapshot of tbl_keywords data
     keyword_id = Column(UUID(as_uuid=True), ForeignKey("tbl_keywords.id"), nullable=False)
@@ -153,8 +156,10 @@ class KeywordHistory(Base):
     status = Column(SQLEnum(KeywordStatus), nullable=True)
     favorite = Column(Boolean, nullable=True)
     scheduler_config = Column(JSON, nullable=True)
-    created_at = Column(DateTime, nullable=True)
-    updated_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=True)
+    updated_by = Column(UUID(as_uuid=True), nullable=True)
     domain_id = Column(UUID(as_uuid=True), nullable=False)
     niche_id = Column(UUID(as_uuid=True), nullable=False)
     sub_niche_id = Column(UUID(as_uuid=True), nullable=True)

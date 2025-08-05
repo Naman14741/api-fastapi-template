@@ -5,7 +5,7 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from tests.conftest import MOCK_USER_ID
 from api.main import app
 from api.src.keywords.models import Domain
 
@@ -17,26 +17,25 @@ pytestmark = [
 
 async def test_create_domain_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test creating a domain returns correct status code."""
     domain_data = {
-        "name": "Test Domain",
+        "name": "Test Domain 111",
     }
     
     response = await client.post(
         "/keywords/domains/",
-        headers=default_user_headers,
         json=domain_data,
     )
-
+    print("response",response)
     assert response.status_code == status.HTTP_201_CREATED
 
 
 async def test_create_domain_saved_in_db(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test created domain is properly saved in database."""
@@ -46,7 +45,6 @@ async def test_create_domain_saved_in_db(
     
     response = await client.post(
         "/keywords/domains/",
-        headers=default_user_headers,
         json=domain_data,
     )
 
@@ -55,11 +53,12 @@ async def test_create_domain_saved_in_db(
     )
     assert created_domain is not None
     assert created_domain.name == domain_data["name"]
+    assert created_domain.created_by == MOCK_USER_ID
 
 
 async def test_get_domain_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test getting a domain returns correct status code."""
@@ -70,7 +69,6 @@ async def test_get_domain_status_code(
 
     response = await client.get(
         f"/keywords/domains/{domain.id}",
-        headers=default_user_headers,
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -78,7 +76,7 @@ async def test_get_domain_status_code(
 
 async def test_get_domain_data(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test getting a domain returns correct data."""
@@ -89,7 +87,6 @@ async def test_get_domain_data(
 
     response = await client.get(
         f"/keywords/domains/{domain.id}",
-        headers=default_user_headers,
     )
 
     domain_data = response.json()
@@ -99,7 +96,7 @@ async def test_get_domain_data(
 
 async def test_update_domain_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test updating a domain returns correct status code."""
@@ -114,7 +111,6 @@ async def test_update_domain_status_code(
 
     response = await client.patch(
         f"/keywords/domains/{domain.id}",
-        headers=default_user_headers,
         json=update_data,
     )
 
@@ -123,7 +119,7 @@ async def test_update_domain_status_code(
 
 async def test_update_domain_in_db(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test domain is properly updated in database."""
@@ -138,18 +134,18 @@ async def test_update_domain_in_db(
 
     await client.patch(
         f"/keywords/domains/{domain.id}",
-        headers=default_user_headers,
         json=update_data,
     )
 
     updated_domain = await session.get(Domain, domain.id)
     assert updated_domain is not None
     assert updated_domain.name == update_data["name"]
+    assert updated_domain.updated_by == MOCK_USER_ID
 
 
 async def test_delete_domain_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test deleting a domain returns correct status code."""
@@ -160,7 +156,6 @@ async def test_delete_domain_status_code(
 
     response = await client.delete(
         f"/keywords/domains/{domain.id}",
-        headers=default_user_headers,
     )
 
     assert response.status_code == status.HTTP_204_NO_CONTENT
@@ -168,7 +163,7 @@ async def test_delete_domain_status_code(
 
 async def test_delete_domain_from_db(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test domain is properly deleted from database."""
@@ -179,7 +174,6 @@ async def test_delete_domain_from_db(
 
     await client.delete(
         f"/keywords/domains/{domain.id}",
-        headers=default_user_headers,
     )
 
     deleted_domain = await session.get(Domain, domain.id)
@@ -188,13 +182,12 @@ async def test_delete_domain_from_db(
 
 async def test_list_domains_status_code(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test listing domains returns correct status code."""
     response = await client.get(
         "/keywords/domains/",
-        headers=default_user_headers,
     )
 
     assert response.status_code == status.HTTP_200_OK
@@ -202,7 +195,7 @@ async def test_list_domains_status_code(
 
 async def test_list_domains_data(
     client: AsyncClient,
-    default_user_headers: dict[str, str],
+    auth_settings,
     session: AsyncSession,
 ) -> None:
     """Test listing domains returns correct data."""
@@ -217,7 +210,6 @@ async def test_list_domains_data(
 
     response = await client.get(
         "/keywords/domains/",
-        headers=default_user_headers,
     )
 
     domains_data = response.json()

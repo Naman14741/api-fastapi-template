@@ -27,6 +27,10 @@ class DomainResponse(DomainBase):
     """Schema for domain responses."""
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    created_by: Optional[uuid.UUID] = None
+    updated_by: Optional[uuid.UUID] = None
 
 
 # ===== Niche Schemas =====
@@ -50,6 +54,10 @@ class NicheResponse(NicheBase):
     """Schema for niche responses."""
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    created_by: Optional[uuid.UUID] = None
+    updated_by: Optional[uuid.UUID] = None
 
 
 # ===== Subniche Schemas =====
@@ -73,6 +81,10 @@ class SubnicheResponse(SubnicheBase):
     """Schema for subniche responses."""
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    created_by: Optional[uuid.UUID] = None
+    updated_by: Optional[uuid.UUID] = None
 
 
 # ===== Keyword Schemas =====
@@ -123,7 +135,7 @@ class KeywordResponse(KeywordBase):
     """Schema for keyword responses."""
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
-    created_at: datetime
+    created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
 
