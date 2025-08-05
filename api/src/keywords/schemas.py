@@ -7,6 +7,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from api.src.keywords.models import KeywordStatus, KeywordStatusRun
 
 
+# ===== Pagination Schemas =====
+class PaginatedResponse(BaseModel):
+    """Base schema for paginated responses."""
+    items: list[Any]
+    total_items: int
+    page: int
+    limit: int
+    total_pages: int
+
 
 # ===== Domain Schemas =====
 class DomainBase(BaseModel):
@@ -31,6 +40,13 @@ class DomainResponse(DomainBase):
     updated_at: Optional[datetime] = None
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
+
+
+class DomainInfo(BaseModel):
+    """Schema for domain information in keyword responses."""
+    model_config = ConfigDict(from_attributes=True)
+    name: str
+    id: uuid.UUID
 
 
 # ===== Niche Schemas =====
@@ -60,6 +76,14 @@ class NicheResponse(NicheBase):
     updated_by: Optional[uuid.UUID] = None
 
 
+class NicheInfo(BaseModel):
+    """Schema for niche information in keyword responses."""
+    model_config = ConfigDict(from_attributes=True)
+    name: str
+    domain_id: uuid.UUID
+    id: uuid.UUID
+
+
 # ===== Subniche Schemas =====
 class SubnicheBase(BaseModel):
     """Base schema for Subniche data."""
@@ -85,6 +109,14 @@ class SubnicheResponse(SubnicheBase):
     updated_at: Optional[datetime] = None
     created_by: Optional[uuid.UUID] = None
     updated_by: Optional[uuid.UUID] = None
+
+
+class SubnicheInfo(BaseModel):
+    """Schema for subniche information in keyword responses."""
+    model_config = ConfigDict(from_attributes=True)
+    name: str
+    id: uuid.UUID
+    niche_id: uuid.UUID
 
 
 # ===== Keyword Schemas =====
@@ -129,6 +161,7 @@ class KeywordUpdate(BaseModel):
     domain_id: Optional[uuid.UUID] = None
     niche_id: Optional[uuid.UUID] = None
     sub_niche_id: Optional[uuid.UUID] = None
+    project_staff_id: Optional[uuid.UUID] = None
 
 
 class KeywordResponse(KeywordBase):
@@ -137,6 +170,20 @@ class KeywordResponse(KeywordBase):
     id: uuid.UUID
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    created_by: Optional[uuid.UUID] = None
+    updated_by: Optional[uuid.UUID] = None
+
+
+class KeywordResponseWithRelations(KeywordResponse):
+    """Schema for keyword responses with domain, niche, and subniche information."""
+    domain: Optional[DomainInfo] = None
+    niche: Optional[NicheInfo] = None
+    sub_niche: Optional[SubnicheInfo] = None
+
+
+class PaginatedKeywordResponse(PaginatedResponse):
+    """Schema for paginated keyword responses."""
+    items: list[KeywordResponseWithRelations]
 
 
 # ===== Keyword History Search Schemas =====
@@ -189,6 +236,7 @@ class KeywordHistoryBase(BaseModel):
     domain_id: uuid.UUID = Field(..., description="Domain ID")
     niche_id: uuid.UUID = Field(..., description="Niche ID")
     sub_niche_id: Optional[uuid.UUID] = Field(None, description="Subniche ID")
+    project_staff_id: Optional[uuid.UUID] = Field(None, description="Project staff ID")
 
 
 class KeywordHistoryCreate(KeywordHistoryBase):
@@ -212,6 +260,7 @@ class KeywordHistoryUpdate(BaseModel):
     domain_id: Optional[uuid.UUID] = None
     niche_id: Optional[uuid.UUID] = None
     sub_niche_id: Optional[uuid.UUID] = None
+    project_staff_id: Optional[uuid.UUID] = None
 
 
 class KeywordHistoryResponse(KeywordHistoryBase):

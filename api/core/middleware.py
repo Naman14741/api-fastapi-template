@@ -6,8 +6,9 @@ from .config import settings
 
 class UserRole(str, Enum):
     ADMIN = "admin"
-    LEADER = "leader"
-    STAFF = "staff"
+    LEADER = "project-leader"
+    STAFF = "project-staff"
+    SUPPER_LEADER= "supper-leader"
 
 class RBACConfig:
     """Role-Based Access Control Configuration"""
@@ -40,7 +41,7 @@ class RBACConfig:
         Returns True if access should be denied
         """
         # Admin and leader have full access
-        if role.lower() in [UserRole.ADMIN.value, UserRole.LEADER.value]:
+        if role.lower() in [UserRole.ADMIN.value, UserRole.LEADER.value, UserRole.SUPPER_LEADER.value]:
             return False
             
         # For staff, check restrictions

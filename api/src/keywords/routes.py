@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
+from typing import Optional
 
 from api.core.database import get_session
 from api.core.logging import get_logger
@@ -28,6 +29,7 @@ from api.src.keywords.schemas import (
     NicheCreate,
     NicheResponse,
     NicheUpdate,
+    PaginatedKeywordResponse,
     SubnicheCreate,
     SubnicheResponse,
     SubnicheUpdate,
@@ -379,18 +381,45 @@ async def delete_subniche(
 
 
 # ===== Keyword Routes =====
-@router.get("/", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get("/", response_model=PaginatedKeywordResponse, tags=["keywords"])
 async def get_all_keywords(
     request: Request,
+    domain_id: Optional[uuid.UUID] = None,
+    niche_id: Optional[uuid.UUID] = None,
+    sub_niche_id: Optional[uuid.UUID] = None,
+    project_staff_id: Optional[uuid.UUID] = None,
+    status: Optional[str] = "active",
+    status_run: Optional[str] = None,
+    favorite: Optional[bool] = None,
+    created_at_month: Optional[int] = None,
+    created_at_year: Optional[int] = None,
+    search: Optional[str] = None,
+    page: int = 1,
+    limit: int = 10,
     service: KeywordService = Depends(get_keyword_service),
-) -> list[KeywordResponse]:
-    """Get all keywords."""
-    logger.debug("Fetching all keywords")
+) -> PaginatedKeywordResponse:
+    """Get all keywords with filtering and pagination."""
+    logger.debug("Fetching keywords with filters and pagination")
     try:
-        is_leader = "leader" in request.state.user_role.lower()
-        keywords = await service.get_all_keywords(request.state.user_id, is_leader)
-        logger.info(f"Retrieved {len(keywords)} keywords")
-        return keywords
+        is_leader = "leader" in request.state.user_role.lower() or "admin" in request.state.user_role.lower()
+        result = await service.get_filtered_and_paginated_keywords(
+            user_id=request.state.user_id,
+            is_leader=is_leader,
+            domain_id=domain_id,
+            niche_id=niche_id,
+            sub_niche_id=sub_niche_id,
+            project_staff_id=project_staff_id,
+            status=status,
+            status_run=status_run,
+            favorite=favorite,
+            created_at_month=created_at_month,
+            created_at_year=created_at_year,
+            search=search,
+            page=page,
+            limit=limit,
+        )
+        logger.info(f"Retrieved {len(result.items)} keywords out of {result.total_items} total")
+        return result
     except Exception as e:
         logger.error(f"Failed to fetch keywords: {str(e)}")
         raise

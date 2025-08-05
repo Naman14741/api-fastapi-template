@@ -57,7 +57,7 @@ class Niche(Base):
     __tablename__ = "tbl_niches"
 
     id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
-    name = Column(String(255), unique=True, nullable=False)
+    name = Column(String(255), unique=False, nullable=False)
     domain_id = Column(UUID(as_uuid=True), ForeignKey("tbl_domains.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=True, default=datetime.now(UTC))
     updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=datetime.now(UTC))
@@ -75,7 +75,7 @@ class Subniche(Base):
     __tablename__ = "tbl_subniches"
 
     id = Column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
-    name = Column(String(255), unique=True, nullable=False)
+    name = Column(String(255), unique=False, nullable=False)
     niche_id = Column(UUID(as_uuid=True), ForeignKey("tbl_niches.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=True, default=datetime.now(UTC))
     updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=datetime.now(UTC))

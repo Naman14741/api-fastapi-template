@@ -1,7 +1,10 @@
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select, update, and_, or_, func, extract
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 import uuid
+from datetime import datetime, date
+from typing import Optional
 
 from api.core.exceptions import AlreadyExistsException, NotFoundException, ValidationException
 from api.src.keywords.models import (
@@ -403,6 +406,88 @@ class KeywordRepository:
         query = select(Keyword).where(Keyword.favorite == True)
         result = await self.session.execute(query)
         return list(result.scalars().all())
+
+    async def get_all_with_filters_and_pagination(
+        self,
+        user_id: str,
+        is_leader: bool = False,
+        domain_id: Optional[uuid.UUID] = None,
+        niche_id: Optional[uuid.UUID] = None,
+        sub_niche_id: Optional[uuid.UUID] = None,
+        project_staff_id: Optional[uuid.UUID] = None,
+        status: Optional[str] = None,
+        status_run: Optional[str] = None,
+        favorite: Optional[bool] = None,
+        created_at_month: Optional[int] = None,
+        created_at_year: Optional[int] = None,
+        search: Optional[str] = None,
+        page: int = 1,
+        limit: int = 10
+    ) -> tuple[list[Keyword], int]:
+        """Get keywords with filters and pagination."""
+        # Build base query with eager loading of relationships
+        query = select(Keyword).options(
+            selectinload(Keyword.domain),
+            selectinload(Keyword.niche),
+            selectinload(Keyword.subniche)
+        )
+        
+        # Apply user role filter
+        if not is_leader:
+            query = query.where(Keyword.project_staff_id == user_id)
+        
+        # Apply filters
+        filters = []
+        
+        if domain_id:
+            filters.append(Keyword.domain_id == domain_id)
+        
+        if niche_id:
+            filters.append(Keyword.niche_id == niche_id)
+        
+        if sub_niche_id:
+            filters.append(Keyword.sub_niche_id == sub_niche_id)
+        
+        if project_staff_id:
+            filters.append(Keyword.project_staff_id == project_staff_id)
+        
+        if status:
+            filters.append(Keyword.status == status)
+        
+        if status_run:
+            filters.append(Keyword.status_run == status_run)
+        
+        if favorite is not None:
+            filters.append(Keyword.favorite == favorite)
+        
+        if created_at_month and created_at_year:
+            filters.append(
+                and_(
+                    extract('month', Keyword.created_at) == created_at_month,
+                    extract('year', Keyword.created_at) == created_at_year
+                )
+            )
+        
+        if search:
+            filters.append(Keyword.full_keyword.ilike(f"%{search}%"))
+        
+        if filters:
+            query = query.where(and_(*filters))
+        
+        # Get total count for pagination
+        count_query = select(func.count()).select_from(query.subquery())
+        count_result = await self.session.execute(count_query)
+        total_items = count_result.scalar()
+        
+        # Apply pagination
+        offset = (page - 1) * limit
+        query = query.offset(offset).limit(limit)
+        
+        # Execute query
+        result = await self.session.execute(query)
+        keywords = list(result.scalars().all())
+        
+        return keywords, total_items
 
     async def update(self, keyword_id: uuid.UUID, keyword_data: KeywordUpdate, user_id: str) -> Keyword:
         """Update keyword by ID."""

@@ -1,4 +1,5 @@
 import uuid
+from typing import Optional
 
 from api.src.keywords.repository import (
     DomainRepository,
@@ -20,10 +21,12 @@ from api.src.keywords.schemas import (
     KeywordHistorySearchUpdate,
     KeywordHistoryUpdate,
     KeywordResponse,
+    KeywordResponseWithRelations,
     KeywordUpdate,
     NicheCreate,
     NicheResponse,
     NicheUpdate,
+    PaginatedKeywordResponse,
     SubnicheCreate,
     SubnicheResponse,
     SubnicheUpdate,
@@ -185,6 +188,71 @@ class KeywordService:
     async def delete_keyword(self, keyword_id: uuid.UUID) -> None:
         """Delete keyword by ID."""
         await self.repository.delete(keyword_id)
+
+    async def get_filtered_and_paginated_keywords(
+        self,
+        user_id: str,
+        is_leader: bool = False,
+        domain_id: Optional[uuid.UUID] = None,
+        niche_id: Optional[uuid.UUID] = None,
+        sub_niche_id: Optional[uuid.UUID] = None,
+        project_staff_id: Optional[uuid.UUID] = None,
+        status: Optional[str] = None,
+        status_run: Optional[str] = None,
+        favorite: Optional[bool] = None,
+        created_at_month: Optional[int] = None,
+        created_at_year: Optional[int] = None,
+        search: Optional[str] = None,
+        page: int = 1,
+        limit: int = 10,
+    ) -> PaginatedKeywordResponse:
+        """Get filtered and paginated keywords with related domain, niche, and subniche information."""
+        keywords, total_items = await self.repository.get_all_with_filters_and_pagination(
+            user_id=user_id,
+            is_leader=is_leader,
+            domain_id=domain_id,
+            niche_id=niche_id,
+            sub_niche_id=sub_niche_id,
+            project_staff_id=project_staff_id,
+            status=status,
+            status_run=status_run,
+            favorite=favorite,
+            created_at_month=created_at_month,
+            created_at_year=created_at_year,
+            search=search,
+            page=page,
+            limit=limit,
+        )
+        
+        # Convert to response models with relations
+        keyword_responses = []
+        for keyword in keywords:
+            keyword_response = KeywordResponseWithRelations.model_validate(keyword)
+            
+            # Add domain information
+            if keyword.domain:
+                keyword_response.domain = keyword.domain
+            
+            # Add niche information
+            if keyword.niche:
+                keyword_response.niche = keyword.niche
+            
+            # Add subniche information
+            if keyword.subniche:
+                keyword_response.sub_niche = keyword.subniche
+            
+            keyword_responses.append(keyword_response)
+        
+        # Calculate pagination info
+        total_pages = (total_items + limit - 1) // limit
+        
+        return PaginatedKeywordResponse(
+            items=keyword_responses,
+            total_items=total_items,
+            page=page,
+            limit=limit,
+            total_pages=total_pages,
+        )
 
 
 # ===== Keyword History Search Service =====
