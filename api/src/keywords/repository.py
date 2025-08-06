@@ -306,27 +306,29 @@ class KeywordRepository:
         if not niche:
             raise ValidationException(f"Niche with id {keyword_data.niche_id} does not exist")
         
-        # Validate subniche exists if provided
-        if keyword_data.sub_niche_id:
-            subniche_query = select(Subniche).where(Subniche.id == keyword_data.sub_niche_id)
-            subniche_result = await self.session.execute(subniche_query)
-            subniche = subniche_result.scalar_one_or_none()
-            
-            if not subniche:
-                raise ValidationException(f"Subniche with id {keyword_data.sub_niche_id} does not exist")
+        # Validate subniches exist if provided
+        subniche_names = []
+        if keyword_data.list_sub_niche_id:
+            for subniche_id in keyword_data.list_sub_niche_id:
+                subniche_query = select(Subniche).where(Subniche.id == subniche_id)
+                subniche_result = await self.session.execute(subniche_query)
+                subniche = subniche_result.scalar_one_or_none()
+                
+                if not subniche:
+                    raise ValidationException(f"Subniche with id {subniche_id} does not exist")
+                subniche_names.append(subniche.name)
         
         # Add user information
         keyword_dict = keyword_data.model_dump()
         keyword_dict["created_at"] = datetime.now(UTC)
         
-        # Generate full_keyword = prefix + domain + niche + subniche + main_keyword + suffix
-        subniche_name = subniche.name if subniche else ""
-        keyword_dict["full_keyword"] = f"{keyword_data.prefix or ''} {domain.name} {niche.name} {subniche_name} {keyword_data.main_keyword} {keyword_data.suffix or ''}".strip()
+        # Generate full_keyword = prefix + domain + niche + subniches + main_keyword + suffix
+        subniche_names_str = " ".join(subniche_names) if subniche_names else ""
+        keyword_dict["full_keyword"] = f"{keyword_data.prefix or ''} {domain.name} {niche.name} {subniche_names_str} {keyword_data.main_keyword} {keyword_data.suffix or ''}".strip()
         
         # Set default values
         keyword_dict["created_by"] = user_id
         keyword_dict["project_staff_id"] = user_id
-        keyword_dict["scan_platform"] = keyword_data.scan_platform
         
         keyword = Keyword(**keyword_dict)
         try:
@@ -352,7 +354,7 @@ class KeywordRepository:
                 "updated_by": keyword.updated_by,
                 "domain_id": keyword.domain_id,
                 "niche_id": keyword.niche_id,
-                "sub_niche_id": keyword.sub_niche_id,
+                "list_sub_niche_id": keyword.list_sub_niche_id,
                 "project_staff_id": keyword.project_staff_id,
             }
             
@@ -403,7 +405,7 @@ class KeywordRepository:
 
     async def get_by_subniche_id(self, subniche_id: uuid.UUID) -> list[Keyword]:
         """Get keywords by subniche ID."""
-        query = select(Keyword).where(Keyword.sub_niche_id == subniche_id)
+        query = select(Keyword).where(Keyword.list_sub_niche_id.contains([subniche_id]))
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
@@ -436,8 +438,7 @@ class KeywordRepository:
         # Build base query with eager loading of relationships
         query = select(Keyword).options(
             selectinload(Keyword.domain),
-            selectinload(Keyword.niche),
-            selectinload(Keyword.subniche)
+            selectinload(Keyword.niche)
         )
         
         # Apply user role filter
@@ -454,7 +455,7 @@ class KeywordRepository:
             filters.append(Keyword.niche_id == niche_id)
         
         if sub_niche_id:
-            filters.append(Keyword.sub_niche_id == sub_niche_id)
+            filters.append(Keyword.list_sub_niche_id.contains([sub_niche_id]))
         
         if project_staff_id:
             filters.append(Keyword.project_staff_id == project_staff_id)
@@ -539,7 +540,7 @@ class KeywordRepository:
             "updated_by": updated_keyword.updated_by,
             "domain_id": updated_keyword.domain_id,
             "niche_id": updated_keyword.niche_id,
-            "sub_niche_id": updated_keyword.sub_niche_id,
+            "list_sub_niche_id": updated_keyword.list_sub_niche_id,
             "project_staff_id": updated_keyword.project_staff_id,
         }
         
@@ -572,7 +573,7 @@ class KeywordRepository:
             "updated_by": keyword.updated_by,
             "domain_id": keyword.domain_id,
             "niche_id": keyword.niche_id,
-            "sub_niche_id": keyword.sub_niche_id,
+            "list_sub_niche_id": keyword.list_sub_niche_id,
             "project_staff_id": keyword.project_staff_id,
         }
         

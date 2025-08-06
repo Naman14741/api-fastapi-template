@@ -136,7 +136,7 @@ class KeywordBase(BaseModel):
     scheduler_config: Optional[dict[str, Any]] = Field(None, description="Scheduler configuration")
     domain_id: uuid.UUID = Field(..., description="Domain ID")
     niche_id: uuid.UUID = Field(..., description="Niche ID")
-    sub_niche_id: Optional[uuid.UUID] = Field(None, description="Subniche ID")
+    list_sub_niche_id: Optional[list[uuid.UUID]] = Field(None, description="List of Subniche IDs")
     project_staff_id: Optional[uuid.UUID] = Field(None, description="Project staff ID")
 
 
@@ -147,7 +147,7 @@ class KeywordCreate(BaseModel):
     suffix: Optional[str] = Field(None, max_length=255, description="Keyword suffix")
     domain_id: uuid.UUID = Field(..., description="Domain ID")
     niche_id: uuid.UUID = Field(..., description="Niche ID")
-    sub_niche_id: Optional[uuid.UUID] = Field(None, description="Subniche ID")
+    list_sub_niche_id: Optional[list[uuid.UUID]] = Field(None, description="List of Subniche IDs")
 
 
 class KeywordUpdate(BaseModel):
@@ -158,6 +158,7 @@ class KeywordUpdate(BaseModel):
     favorite: Optional[bool] = None
     scheduler_config: Optional[dict[str, Any]] = None
     project_staff_id: Optional[uuid.UUID] = None
+    list_sub_niche_id: Optional[list[uuid.UUID]] = Field(None, description="List of Subniche IDs")
 
 
 class KeywordResponse(KeywordBase):
@@ -174,7 +175,7 @@ class KeywordResponseWithRelations(KeywordResponse):
     """Schema for keyword responses with domain, niche, and subniche information."""
     domain: Optional[DomainInfo] = None
     niche: Optional[NicheInfo] = None
-    sub_niche: Optional[SubnicheInfo] = None
+    list_sub_niche: Optional[list[SubnicheInfo]] = None
 
 
 class PaginatedKeywordResponse(PaginatedResponse):
@@ -231,7 +232,7 @@ class KeywordHistoryBase(BaseModel):
     updated_at: Optional[datetime] = None
     domain_id: uuid.UUID = Field(..., description="Domain ID")
     niche_id: uuid.UUID = Field(..., description="Niche ID")
-    sub_niche_id: Optional[uuid.UUID] = Field(None, description="Subniche ID")
+    list_sub_niche_id: Optional[list[uuid.UUID]] = Field(None, description="List of Subniche IDs")
     project_staff_id: Optional[uuid.UUID] = Field(None, description="Project staff ID")
 
 
@@ -255,7 +256,7 @@ class KeywordHistoryUpdate(BaseModel):
     updated_at: Optional[datetime] = None
     domain_id: Optional[uuid.UUID] = None
     niche_id: Optional[uuid.UUID] = None
-    sub_niche_id: Optional[uuid.UUID] = None
+    list_sub_niche_id: Optional[list[uuid.UUID]] = None
     project_staff_id: Optional[uuid.UUID] = None
 
 

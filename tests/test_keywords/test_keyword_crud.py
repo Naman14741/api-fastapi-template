@@ -53,11 +53,9 @@ async def test_create_keyword_status_code(
         "prefix": "test",
         "main_keyword": "keyword",
         "suffix": "example",
-        "full_keyword": "test keyword example",
-        "scan_platform": "google",
         "domain_id": str(domain.id),
         "niche_id": str(niche.id),
-        "sub_niche_id": str(subniche.id),
+        "list_sub_niche_id": [str(subniche.id)],
     }
     
     response = await client.post(
@@ -81,11 +79,9 @@ async def test_create_keyword_saved_in_db(
         "prefix": "test",
         "main_keyword": "keyword",
         "suffix": "example",
-        "full_keyword": "test keyword example db",
-        "scan_platform": "google",
         "domain_id": str(domain.id),
         "niche_id": str(niche.id),
-        "sub_niche_id": str(subniche.id),
+        "list_sub_niche_id": [str(subniche.id)],
     }
     
     response = await client.post(
@@ -94,10 +90,11 @@ async def test_create_keyword_saved_in_db(
     )
 
     created_keyword = await session.scalar(
-        select(Keyword).where(Keyword.full_keyword == keyword_data["full_keyword"])
+        select(Keyword).where(Keyword.main_keyword == keyword_data["main_keyword"])
     )
     assert created_keyword is not None
-    assert created_keyword.full_keyword == keyword_data["full_keyword"]
+    assert created_keyword.main_keyword == keyword_data["main_keyword"]
+    assert created_keyword.list_sub_niche_id == [uuid.UUID(subniche.id)]
     assert created_keyword.created_by == MOCK_USER_ID
     assert created_keyword.project_staff_id == MOCK_USER_ID
 
@@ -118,10 +115,10 @@ async def test_get_keyword_status_code(
         main_keyword="keyword",
         suffix="example",
         full_keyword="test keyword get",
-        scan_platform="google",
+        scan_platform=["google"],
         domain_id=domain.id,
         niche_id=niche.id,
-        sub_niche_id=subniche.id,
+        list_sub_niche_id=[subniche.id],
     )
     session.add(keyword)
     await session.commit()
@@ -149,10 +146,10 @@ async def test_update_keyword_status_code(
         main_keyword="keyword",
         suffix="example",
         full_keyword="test keyword update",
-        scan_platform="google",
+        scan_platform=["google"],
         domain_id=domain.id,
         niche_id=niche.id,
-        sub_niche_id=subniche.id,
+        list_sub_niche_id=[subniche.id],
     )
     session.add(keyword)
     await session.commit()
@@ -186,10 +183,10 @@ async def test_update_keyword_in_db(
         main_keyword="keyword",
         suffix="example",
         full_keyword="test keyword update db",
-        scan_platform="google",
+        scan_platform=["google"],
         domain_id=domain.id,
         niche_id=niche.id,
-        sub_niche_id=subniche.id,
+        list_sub_niche_id=[subniche.id],
     )
     session.add(keyword)
     await session.commit()
@@ -227,10 +224,10 @@ async def test_delete_keyword_status_code(
         main_keyword="keyword",
         suffix="example",
         full_keyword="test keyword delete",
-        scan_platform="google",
+        scan_platform=["google"],
         domain_id=domain.id,
         niche_id=niche.id,
-        sub_niche_id=subniche.id,
+        list_sub_niche_id=[subniche.id],
     )
     session.add(keyword)
     await session.commit()
@@ -258,10 +255,10 @@ async def test_delete_keyword_from_db(
         main_keyword="keyword",
         suffix="example",
         full_keyword="test keyword delete db",
-        scan_platform="google",
+        scan_platform=["google"],
         domain_id=domain.id,
         niche_id=niche.id,
-        sub_niche_id=subniche.id,
+        list_sub_niche_id=[subniche.id],
     )
     session.add(keyword)
     await session.commit()

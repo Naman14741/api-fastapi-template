@@ -93,7 +93,7 @@ def get_keyword_history_service(session: AsyncSession = Depends(get_session)) ->
 
 
 # ===== Domain Routes =====
-@router.get("/domains/", response_model=list[DomainResponse], tags=["domains"])
+@router.get("/domains", response_model=list[DomainResponse], tags=["domains"])
 async def get_all_domains(
     service: DomainService = Depends(get_domain_service),
 ) -> list[DomainResponse]:
@@ -125,7 +125,7 @@ async def get_domain(
         raise
 
 
-@router.post("/domains/", response_model=DomainResponse, status_code=status.HTTP_201_CREATED, tags=["domains"])
+@router.post("/domains", response_model=DomainResponse, status_code=status.HTTP_201_CREATED, tags=["domains"])
 async def create_domain(
     domain_data: DomainCreate,
     request: Request,
@@ -177,7 +177,7 @@ async def delete_domain(
 
 
 # ===== Niche Routes =====
-# @router.get("/niches/", response_model=list[NicheResponse], tags=["niches"])
+# @router.get("/niches", response_model=list[NicheResponse], tags=["niches"])
 # async def get_all_niches(
 #     service: NicheService = Depends(get_niche_service),
     
@@ -210,7 +210,7 @@ async def get_niche(
         raise
 
 
-@router.get("/domains/{domain_id}/niches/", response_model=list[NicheResponse], tags=["niches"])
+@router.get("/domains/{domain_id}/niches", response_model=list[NicheResponse], tags=["niches"])
 async def get_niches_by_domain(
     domain_id: uuid.UUID,
     service: NicheService = Depends(get_niche_service),
@@ -227,7 +227,7 @@ async def get_niches_by_domain(
         raise
 
 
-@router.post("/niches/", response_model=NicheResponse, status_code=status.HTTP_201_CREATED, tags=["niches"])
+@router.post("/niches", response_model=NicheResponse, status_code=status.HTTP_201_CREATED, tags=["niches"])
 async def create_niche(
     niche_data: NicheCreate,
     request: Request,
@@ -279,7 +279,7 @@ async def delete_niche(
 
 
 # ===== Subniche Routes =====
-# @router.get("/subniches/", response_model=list[SubnicheResponse], tags=["subniches"])
+# @router.get("/subniches", response_model=list[SubnicheResponse], tags=["subniches"])
 # async def get_all_subniches(
 #     service: SubnicheService = Depends(get_subniche_service),
     
@@ -312,7 +312,7 @@ async def get_subniche(
         raise
 
 
-@router.get("/niches/{niche_id}/subniches/", response_model=list[SubnicheResponse], tags=["subniches"])
+@router.get("/niches/{niche_id}/subniches", response_model=list[SubnicheResponse], tags=["subniches"])
 async def get_subniches_by_niche(
     niche_id: uuid.UUID,
     service: SubnicheService = Depends(get_subniche_service),
@@ -329,7 +329,7 @@ async def get_subniches_by_niche(
         raise
 
 
-@router.post("/subniches/", response_model=SubnicheResponse, status_code=status.HTTP_201_CREATED, tags=["subniches"])
+@router.post("/subniches", response_model=SubnicheResponse, status_code=status.HTTP_201_CREATED, tags=["subniches"])
 async def create_subniche(
     subniche_data: SubnicheCreate,
     request: Request,
@@ -381,7 +381,7 @@ async def delete_subniche(
 
 
 # ===== Keyword Routes =====
-@router.get("/", response_model=PaginatedKeywordResponse, tags=["keywords"])
+@router.get("", response_model=PaginatedKeywordResponse, tags=["keywords"])
 async def get_all_keywords(
     request: Request,
     domain_id: Optional[uuid.UUID] = None,
@@ -442,7 +442,7 @@ async def get_keyword(
         raise
 
 
-@router.get("/domains/{domain_id}/keywords/", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get("/domains/{domain_id}/keywords", response_model=list[KeywordResponse], tags=["keywords"])
 async def get_keywords_by_domain(
     domain_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
@@ -459,7 +459,7 @@ async def get_keywords_by_domain(
         raise
 
 
-@router.get("/niches/{niche_id}/keywords/", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get("/niches/{niche_id}/keywords", response_model=list[KeywordResponse], tags=["keywords"])
 async def get_keywords_by_niche(
     niche_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
@@ -476,7 +476,7 @@ async def get_keywords_by_niche(
         raise
 
 
-@router.get("/subniches/{subniche_id}/keywords/", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get("/subniches/{subniche_id}/keywords", response_model=list[KeywordResponse], tags=["keywords"])
 async def get_keywords_by_subniche(
     subniche_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
@@ -496,7 +496,7 @@ async def get_keywords_by_subniche(
 
 
 
-@router.get("/favorites/", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get("/favorites", response_model=list[KeywordResponse], tags=["keywords"])
 async def get_favorite_keywords(
     service: KeywordService = Depends(get_keyword_service),
     
@@ -512,7 +512,7 @@ async def get_favorite_keywords(
         raise
 
 
-@router.post("/", response_model=KeywordResponse, status_code=status.HTTP_201_CREATED, tags=["keywords"])
+@router.post("", response_model=KeywordResponse, status_code=status.HTTP_201_CREATED, tags=["keywords"])
 async def create_keyword(
     keyword_data: KeywordCreate,
     request: Request,
@@ -564,7 +564,7 @@ async def delete_keyword(
 
 
 # ===== Keyword History Search Routes =====
-@router.get("/history-searches/", response_model=list[KeywordHistorySearchResponse], tags=["keyword-history-search"])
+@router.get("/history-searches", response_model=list[KeywordHistorySearchResponse], tags=["keyword-history-search"])
 async def get_all_history_searches(
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
     
@@ -597,7 +597,7 @@ async def get_history_search(
         raise
 
 
-@router.get("/{keyword_id}/history-searches/", response_model=list[KeywordHistorySearchResponse], tags=["keyword-history-search"])
+@router.get("/{keyword_id}/history-searches", response_model=list[KeywordHistorySearchResponse], tags=["keyword-history-search"])
 async def get_history_searches_by_keyword(
     keyword_id: uuid.UUID,
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
@@ -614,7 +614,7 @@ async def get_history_searches_by_keyword(
         raise
 
 
-@router.post("/history-searches/", response_model=KeywordHistorySearchResponse, status_code=status.HTTP_201_CREATED, tags=["keyword-history-search"])
+@router.post("/history-searches", response_model=KeywordHistorySearchResponse, status_code=status.HTTP_201_CREATED, tags=["keyword-history-search"])
 async def create_history_search(
     history_data: KeywordHistorySearchCreate,
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
@@ -666,7 +666,7 @@ async def delete_history_search(
 
 
 # ===== Keyword History Routes =====
-@router.get("/histories/", response_model=list[KeywordHistoryResponse], tags=["keyword-history"])
+@router.get("/histories", response_model=list[KeywordHistoryResponse], tags=["keyword-history"])
 async def get_all_histories(
     service: KeywordHistoryService = Depends(get_keyword_history_service),
     
@@ -699,7 +699,7 @@ async def get_history(
         raise
 
 
-@router.get("/{keyword_id}/histories/", response_model=list[KeywordHistoryResponse], tags=["keyword-history"])
+@router.get("/{keyword_id}/histories", response_model=list[KeywordHistoryResponse], tags=["keyword-history"])
 async def get_histories_by_keyword(
     keyword_id: uuid.UUID,
     service: KeywordHistoryService = Depends(get_keyword_history_service),
@@ -716,7 +716,7 @@ async def get_histories_by_keyword(
         raise
 
 
-@router.post("/histories/", response_model=KeywordHistoryResponse, status_code=status.HTTP_201_CREATED, tags=["keyword-history"])
+@router.post("/histories", response_model=KeywordHistoryResponse, status_code=status.HTTP_201_CREATED, tags=["keyword-history"])
 async def create_history(
     history_data: KeywordHistoryCreate,
     service: KeywordHistoryService = Depends(get_keyword_history_service),

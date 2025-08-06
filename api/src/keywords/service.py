@@ -236,9 +236,19 @@ class KeywordService:
             if keyword.niche:
                 keyword_response.niche = keyword.niche
             
-            # Add subniche information
-            if keyword.subniche:
-                keyword_response.sub_niche = keyword.subniche
+            # Add subniche information - fetch subniches by IDs
+            if keyword.list_sub_niche_id:
+                from api.src.keywords.repository import SubnicheRepository
+                subniche_repo = SubnicheRepository(self.repository.session)
+                subniches = []
+                for subniche_id in keyword.list_sub_niche_id:
+                    try:
+                        subniche = await subniche_repo.get_by_id(subniche_id)
+                        subniches.append(subniche)
+                    except:
+                        # Skip if subniche not found
+                        pass
+                keyword_response.list_sub_niche = subniches
             
             keyword_responses.append(keyword_response)
         

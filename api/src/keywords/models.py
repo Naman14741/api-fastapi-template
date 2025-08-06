@@ -86,7 +86,7 @@ class Subniche(Base):
 
     # Relationships
     niche = relationship("Niche", back_populates="subniches")
-    keywords = relationship("Keyword", back_populates="subniche")
+    # Removed direct relationship to keywords since keywords now have multiple subniches
 
 
 class Keyword(Base):
@@ -112,14 +112,13 @@ class Keyword(Base):
     updated_by = Column(UUID(as_uuid=True), nullable=True)
     domain_id = Column(UUID(as_uuid=True), ForeignKey("tbl_domains.id"), nullable=False)
     niche_id = Column(UUID(as_uuid=True), ForeignKey("tbl_niches.id"), nullable=False)
-    sub_niche_id = Column(UUID(as_uuid=True), ForeignKey("tbl_subniches.id"), nullable=True)
+    list_sub_niche_id = Column(ARRAY(UUID(as_uuid=True)), nullable=False, default=list)
     project_staff_id = Column(UUID(as_uuid=True), nullable=True)
 
     # Relationships
     domain = relationship("Domain", back_populates="keywords")
     niche = relationship("Niche", back_populates="keywords")
-    subniche = relationship("Subniche", back_populates="keywords")
-    # Removed history relationships to allow keyword deletion without affecting history
+    # Removed direct subniche relationship since keywords now have multiple subniches
 
 
 class KeywordHistorySearch(Base):
@@ -162,7 +161,7 @@ class KeywordHistory(Base):
     updated_by = Column(UUID(as_uuid=True), nullable=True)
     domain_id = Column(UUID(as_uuid=True), nullable=False)
     niche_id = Column(UUID(as_uuid=True), nullable=False)
-    sub_niche_id = Column(UUID(as_uuid=True), nullable=True)
+    list_sub_niche_id = Column(ARRAY(UUID(as_uuid=True)), nullable=True)
     project_staff_id = Column(UUID(as_uuid=True), nullable=True)
 
     # Removed relationship to allow keyword deletion without affecting history 
