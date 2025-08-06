@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from api.core.config import settings
 from api.core.logging import get_logger, setup_logging
 from api.src.keywords.routes import router as keywords_router
+from api.src.projects.routes import router as projects_router
 from api.utils.migrations import run_migrations
 from api.core.middleware import auth_middleware
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,7 +32,8 @@ app.add_middleware(
 app.middleware("http")(auth_middleware)
 
 # Include routers
-app.include_router(prefix="/api/v1/projects", router=keywords_router)
+app.include_router(prefix="/api/v1/projects", router=projects_router)
+app.include_router(prefix="/api/v1/keywords", router=keywords_router)
 
 
 @app.get("/health")

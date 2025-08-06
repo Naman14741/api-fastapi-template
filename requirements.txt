@@ -20,4 +20,5 @@ black>=24.1.0
 isort>=5.13.0
 pre-commit>=4.0.1
 autoflake>=2.3.1
-python-multipart>=0.0.20aiosqlite==0.19.0
+python-multipart>=0.0.20
+pandas

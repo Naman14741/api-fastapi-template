@@ -132,8 +132,14 @@ isort .
 
 ## Creating New Modules 📦
 
-To create a new module in the `src` folder, follow this structure:
+To create a new module in the `src` folder, follow the comprehensive **Module Creation Template**:
 
+### 📋 Quick Start
+1. **Read the Template**: See [MODULE_CREATION_TEMPLATE.md](./MODULE_CREATION_TEMPLATE.md) for detailed guidelines
+2. **Follow the Structure**: Use the established **Route → Service → Repository → Database** flow
+3. **Check Examples**: Reference the `keywords` module in `api/src/keywords/` as a working example
+
+### 🏗️ Basic Steps
 1. Create a new directory in `api/src/`:
 ```bash
 mkdir api/src/your_module
@@ -149,72 +155,7 @@ touch api/src/your_module/schemas.py     # Pydantic models
 touch api/src/your_module/service.py     # Business logic
 ```
 
-3. Basic structure for each file:
-
-- `models.py`: Define your SQLAlchemy models
-```python
-from sqlalchemy import Column, Integer, String
-from api.core.database import Base
-
-class YourModel(Base):
-    __tablename__ = "your_table"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    # Add your fields here
-```
-
-- `schemas.py`: Define your Pydantic models
-```python
-from pydantic import BaseModel
-
-class YourModelBase(BaseModel):
-    # Define base fields
-
-class YourModelCreate(YourModelBase):
-    # Fields for creation
-
-class YourModel(YourModelBase):
-    id: int
-    
-    class Config:
-        from_attributes = True
-```
-
-- `repository.py`: Implement data access methods
-```python
-from sqlalchemy.ext.asyncio import AsyncSession
-from .models import YourModel
-
-class YourModelRepository:
-    def __init__(self, session: AsyncSession):
-        self.session = session
-    
-    # Implement your CRUD methods
-```
-
-- `service.py`: Implement business logic
-```python
-from .repository import YourModelRepository
-from .schemas import YourModelCreate
-
-class YourModelService:
-    def __init__(self, repository: YourModelRepository):
-        self.repository = repository
-    
-    # Implement your service methods
-```
-
-- `routes.py`: Define API endpoints
-```python
-from fastapi import APIRouter, Depends
-from api.core.database import get_session
-from .service import YourModelService
-from .repository import YourModelRepository
-
-router = APIRouter(prefix="/your-module", tags=["your-module"])
-
-# Implement your endpoints
-```
+3. **Follow the Template**: Use the detailed templates in [MODULE_CREATION_TEMPLATE.md](./MODULE_CREATION_TEMPLATE.md) for each file
 
 4. Register your module's router in `api/main.py`:
 ```python
@@ -228,6 +169,24 @@ app.include_router(your_module_router)
 mkdir tests/test_your_module
 touch tests/test_your_module/test_your_module_crud.py
 ```
+
+### 🎯 Key Principles
+- **Separation of Concerns**: Each layer has a specific responsibility
+- **Dependency Injection**: Use FastAPI's dependency injection system
+- **Error Handling**: Implement proper exception handling
+- **Documentation**: Add comprehensive docstrings and type hints
+- **Testing**: Write unit tests for each layer
+
+### 📚 Template Features
+- Complete file templates for all layers
+- Naming conventions and best practices
+- Error handling patterns
+- Performance optimization guidelines
+- Security considerations
+- Testing strategies
+- Database migration guidelines
+
+**For detailed implementation guidelines, see [MODULE_CREATION_TEMPLATE.md](./MODULE_CREATION_TEMPLATE.md)**
 
 ## API Documentation 📚
 
