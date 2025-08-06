@@ -5,7 +5,7 @@ from api.core.logging import get_logger, setup_logging
 from api.src.keywords.routes import router as keywords_router
 from api.utils.migrations import run_migrations
 from api.core.middleware import auth_middleware
-
+from fastapi.middleware.cors import CORSMiddleware
 # Set up logging configuration
 setup_logging()
 
@@ -19,12 +19,19 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     debug=settings.DEBUG,
 )
-
+# ADd Config CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 # Add middleware
 app.middleware("http")(auth_middleware)
 
 # Include routers
-app.include_router(keywords_router)
+app.include_router(prefix="/api/v1/projects", router=keywords_router)
 
 
 @app.get("/health")

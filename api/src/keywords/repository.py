@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 import uuid
-from datetime import datetime, date
+from datetime import datetime, date, UTC
 from typing import Optional
 
 from api.core.exceptions import AlreadyExistsException, NotFoundException, ValidationException
@@ -317,8 +317,16 @@ class KeywordRepository:
         
         # Add user information
         keyword_dict = keyword_data.model_dump()
+        keyword_dict["created_at"] = datetime.now(UTC)
+        
+        # Generate full_keyword = prefix + domain + niche + subniche + main_keyword + suffix
+        subniche_name = subniche.name if subniche else ""
+        keyword_dict["full_keyword"] = f"{keyword_data.prefix or ''} {domain.name} {niche.name} {subniche_name} {keyword_data.main_keyword} {keyword_data.suffix or ''}".strip()
+        
+        # Set default values
         keyword_dict["created_by"] = user_id
         keyword_dict["project_staff_id"] = user_id
+        keyword_dict["scan_platform"] = keyword_data.scan_platform
         
         keyword = Keyword(**keyword_dict)
         try:
@@ -356,7 +364,7 @@ class KeywordRepository:
         except IntegrityError:
             await self.session.rollback()
             raise AlreadyExistsException(
-                f"Keyword with full_keyword {keyword_data.full_keyword} already exists"
+                f"Keyword with full_keyword {keyword_dict['full_keyword']} already exists"
             )
 
     async def get_by_id(self, keyword_id: uuid.UUID) -> Keyword:
@@ -500,31 +508,6 @@ class KeywordRepository:
 
         # Add user information
         update_data["updated_by"] = user_id
-        
-        # Validate foreign keys if they are being updated
-        if "domain_id" in update_data:
-            domain_query = select(Domain).where(Domain.id == update_data["domain_id"])
-            domain_result = await self.session.execute(domain_query)
-            domain = domain_result.scalar_one_or_none()
-            
-            if not domain:
-                raise ValidationException(f"Domain with id {update_data['domain_id']} does not exist")
-        
-        if "niche_id" in update_data:
-            niche_query = select(Niche).where(Niche.id == update_data["niche_id"])
-            niche_result = await self.session.execute(niche_query)
-            niche = niche_result.scalar_one_or_none()
-            
-            if not niche:
-                raise ValidationException(f"Niche with id {update_data['niche_id']} does not exist")
-        
-        if "sub_niche_id" in update_data and update_data["sub_niche_id"]:
-            subniche_query = select(Subniche).where(Subniche.id == update_data["sub_niche_id"])
-            subniche_result = await self.session.execute(subniche_query)
-            subniche = subniche_result.scalar_one_or_none()
-            
-            if not subniche:
-                raise ValidationException(f"Subniche with id {update_data['sub_niche_id']} does not exist")
 
         query = update(Keyword).where(Keyword.id == keyword_id).values(**update_data)
         result = await self.session.execute(query)
@@ -538,6 +521,7 @@ class KeywordRepository:
         updated_keyword = await self.get_by_id(keyword_id)
         
         # Create keyword history record for UPDATE action
+        # Only track the fields that are actually being updated
         history_data = {
             "history_action": "UPDATE",
             "keyword_id": updated_keyword.id,
@@ -570,7 +554,7 @@ class KeywordRepository:
         # Get the keyword data before deletion
         keyword = await self.get_by_id(keyword_id)
         
-        # Create keyword history record for DELETE action
+        # Create keyword history record for DELETE action before deleting the keyword
         history_data = {
             "history_action": "DELETE",
             "keyword_id": keyword.id,
@@ -584,16 +568,19 @@ class KeywordRepository:
             "scheduler_config": keyword.scheduler_config,
             "created_at": keyword.created_at,
             "updated_at": keyword.updated_at,
+            "created_by": keyword.created_by,
+            "updated_by": keyword.updated_by,
             "domain_id": keyword.domain_id,
             "niche_id": keyword.niche_id,
             "sub_niche_id": keyword.sub_niche_id,
+            "project_staff_id": keyword.project_staff_id,
         }
         
         history = KeywordHistory(**history_data)
         self.session.add(history)
         await self.session.commit()
         
-        # Now delete the keyword
+        # Now delete the keyword (history records will remain as audit trail)
         query = delete(Keyword).where(Keyword.id == keyword_id)
         result = await self.session.execute(query)
 

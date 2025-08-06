@@ -177,20 +177,20 @@ async def delete_domain(
 
 
 # ===== Niche Routes =====
-@router.get("/niches/", response_model=list[NicheResponse], tags=["niches"])
-async def get_all_niches(
-    service: NicheService = Depends(get_niche_service),
+# @router.get("/niches/", response_model=list[NicheResponse], tags=["niches"])
+# async def get_all_niches(
+#     service: NicheService = Depends(get_niche_service),
     
-) -> list[NicheResponse]:
-    """Get all niches."""
-    logger.debug("Fetching all niches")
-    try:
-        niches = await service.get_all_niches()
-        logger.info(f"Retrieved {len(niches)} niches")
-        return niches
-    except Exception as e:
-        logger.error(f"Failed to fetch niches: {str(e)}")
-        raise
+# ) -> list[NicheResponse]:
+#     """Get all niches."""
+#     logger.debug("Fetching all niches")
+#     try:
+#         niches = await service.get_all_niches()
+#         logger.info(f"Retrieved {len(niches)} niches")
+#         return niches
+#     except Exception as e:
+#         logger.error(f"Failed to fetch niches: {str(e)}")
+#         raise
 
 
 @router.get("/niches/{niche_id}", response_model=NicheResponse, tags=["niches"])
@@ -279,20 +279,20 @@ async def delete_niche(
 
 
 # ===== Subniche Routes =====
-@router.get("/subniches/", response_model=list[SubnicheResponse], tags=["subniches"])
-async def get_all_subniches(
-    service: SubnicheService = Depends(get_subniche_service),
+# @router.get("/subniches/", response_model=list[SubnicheResponse], tags=["subniches"])
+# async def get_all_subniches(
+#     service: SubnicheService = Depends(get_subniche_service),
     
-) -> list[SubnicheResponse]:
-    """Get all subniches."""
-    logger.debug("Fetching all subniches")
-    try:
-        subniches = await service.get_all_subniches()
-        logger.info(f"Retrieved {len(subniches)} subniches")
-        return subniches
-    except Exception as e:
-        logger.error(f"Failed to fetch subniches: {str(e)}")
-        raise
+# ) -> list[SubnicheResponse]:
+#     """Get all subniches."""
+#     logger.debug("Fetching all subniches")
+#     try:
+#         subniches = await service.get_all_subniches()
+#         logger.info(f"Retrieved {len(subniches)} subniches")
+#         return subniches
+#     except Exception as e:
+#         logger.error(f"Failed to fetch subniches: {str(e)}")
+#         raise
 
 
 @router.get("/subniches/{subniche_id}", response_model=SubnicheResponse, tags=["subniches"])

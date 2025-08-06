@@ -223,7 +223,6 @@ class KeywordService:
             page=page,
             limit=limit,
         )
-        
         # Convert to response models with relations
         keyword_responses = []
         for keyword in keywords:

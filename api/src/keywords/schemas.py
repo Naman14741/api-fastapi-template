@@ -126,12 +126,12 @@ class KeywordBase(BaseModel):
     main_keyword: str = Field(..., min_length=1, max_length=255, description="Main keyword")
     suffix: Optional[str] = Field(None, max_length=255, description="Keyword suffix")
     full_keyword: str = Field(..., min_length=1, max_length=1024, description="Full keyword")
-    scan_platform: Optional[str] = Field(None, max_length=100, description="Scan platform")
+    scan_platform: Optional[list[str]] = Field(None, description="Scan platform")
     total_links_scanned: int = Field(default=0, ge=0, description="Total links scanned")
     total_links_new: int = Field(default=0, ge=0, description="Total new links")
     total_links_dupicate: int = Field(default=0, ge=0, description="Total duplicate links")
     status: KeywordStatus = Field(default=KeywordStatus.ACTIVE, description="Keyword status")
-    status_run: KeywordStatusRun = Field(default=KeywordStatusRun.RUNNING, description="Run status")
+    status_run: KeywordStatusRun = Field(default=KeywordStatusRun.NOTSTARTED, description="Run status")
     favorite: bool = Field(default=False, description="Is favorite")
     scheduler_config: Optional[dict[str, Any]] = Field(None, description="Scheduler configuration")
     domain_id: uuid.UUID = Field(..., description="Domain ID")
@@ -140,27 +140,23 @@ class KeywordBase(BaseModel):
     project_staff_id: Optional[uuid.UUID] = Field(None, description="Project staff ID")
 
 
-class KeywordCreate(KeywordBase):
+class KeywordCreate(BaseModel):
     """Schema for creating a new keyword."""
+    prefix: Optional[str] = Field(None, max_length=255, description="Keyword prefix")
+    main_keyword: str = Field(..., min_length=1, max_length=255, description="Main keyword")
+    suffix: Optional[str] = Field(None, max_length=255, description="Keyword suffix")
+    domain_id: uuid.UUID = Field(..., description="Domain ID")
+    niche_id: uuid.UUID = Field(..., description="Niche ID")
+    sub_niche_id: Optional[uuid.UUID] = Field(None, description="Subniche ID")
 
 
 class KeywordUpdate(BaseModel):
     """Schema for updating an existing keyword."""
-    prefix: Optional[str] = Field(None, max_length=255)
-    main_keyword: Optional[str] = Field(None, min_length=1, max_length=255)
-    suffix: Optional[str] = Field(None, max_length=255)
-    full_keyword: Optional[str] = Field(None, min_length=1, max_length=1024)
-    scan_platform: Optional[str] = Field(None, max_length=100)
-    total_links_scanned: Optional[int] = Field(None, ge=0)
-    total_links_new: Optional[int] = Field(None, ge=0)
-    total_links_dupicate: Optional[int] = Field(None, ge=0)
+    scan_platform: Optional[list[str]] = Field(None)
     status: Optional[KeywordStatus] = None
     status_run: Optional[KeywordStatusRun] = None
     favorite: Optional[bool] = None
     scheduler_config: Optional[dict[str, Any]] = None
-    domain_id: Optional[uuid.UUID] = None
-    niche_id: Optional[uuid.UUID] = None
-    sub_niche_id: Optional[uuid.UUID] = None
     project_staff_id: Optional[uuid.UUID] = None
 
 
@@ -226,7 +222,7 @@ class KeywordHistoryBase(BaseModel):
     prefix: Optional[str] = Field(None, max_length=255)
     main_keyword: str = Field(..., min_length=1, max_length=255)
     suffix: Optional[str] = Field(None, max_length=255)
-    scan_platform: Optional[str] = Field(None, max_length=100)
+    scan_platform: Optional[list[str]] = Field(None)
     total_links_scanned: Optional[int] = Field(None, ge=0)
     status: Optional[KeywordStatus] = None
     favorite: Optional[bool] = None
@@ -250,7 +246,7 @@ class KeywordHistoryUpdate(BaseModel):
     prefix: Optional[str] = Field(None, max_length=255)
     main_keyword: Optional[str] = Field(None, min_length=1, max_length=255)
     suffix: Optional[str] = Field(None, max_length=255)
-    scan_platform: Optional[str] = Field(None, max_length=100)
+    scan_platform: Optional[list[str]] = Field(None)
     total_links_scanned: Optional[int] = Field(None, ge=0)
     status: Optional[KeywordStatus] = None
     favorite: Optional[bool] = None

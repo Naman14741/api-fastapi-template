@@ -13,6 +13,7 @@ from sqlalchemy import (
     JSON,
     String,
     Text,
+    ARRAY
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
@@ -32,6 +33,7 @@ class KeywordStatusRun(str, Enum):
     RUNNING = "running"
     ERROR = "error"
     SUCCESS = "success"
+    NOTSTARTED = "not-started"
 
 
 
@@ -96,17 +98,17 @@ class Keyword(Base):
     main_keyword = Column(String(255), nullable=False)
     suffix = Column(String(255), nullable=True)
     full_keyword = Column(String(1024), unique=True, nullable=False)
-    scan_platform = Column(String(100), nullable=True)
+    scan_platform = Column(ARRAY(String(100)), nullable=False, default=["website","youtube"])
     total_links_scanned = Column(Integer, default=0, nullable=False)
     total_links_new = Column(Integer, default=0, nullable=False)
     total_links_dupicate = Column(Integer, default=0, nullable=False)
     status = Column(SQLEnum(KeywordStatus), nullable=False, default=KeywordStatus.ACTIVE)
-    status_run = Column(SQLEnum(KeywordStatusRun), nullable=False, default=KeywordStatusRun.RUNNING)
+    status_run = Column(SQLEnum(KeywordStatusRun), nullable=False, default=KeywordStatusRun.NOTSTARTED)
     favorite = Column(Boolean, nullable=False, default=False)
     scheduler_config = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.now(UTC))
     updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=datetime.now(UTC))
-    created_by = Column(UUID(as_uuid=True), nullable=True)
+    created_by = Column(UUID(as_uuid=True), nullable=False)
     updated_by = Column(UUID(as_uuid=True), nullable=True)
     domain_id = Column(UUID(as_uuid=True), ForeignKey("tbl_domains.id"), nullable=False)
     niche_id = Column(UUID(as_uuid=True), ForeignKey("tbl_niches.id"), nullable=False)
@@ -117,8 +119,7 @@ class Keyword(Base):
     domain = relationship("Domain", back_populates="keywords")
     niche = relationship("Niche", back_populates="keywords")
     subniche = relationship("Subniche", back_populates="keywords")
-    keyword_history_searches = relationship("KeywordHistorySearch", back_populates="keyword")
-    keyword_histories = relationship("KeywordHistory", back_populates="keyword")
+    # Removed history relationships to allow keyword deletion without affecting history
 
 
 class KeywordHistorySearch(Base):
@@ -131,11 +132,10 @@ class KeywordHistorySearch(Base):
     total_link_search = Column(Integer, default=0, nullable=False)
     total_link_search_new = Column(Integer, default=0, nullable=False)
     total_link_search_dup = Column(Integer, default=0, nullable=False)
-    keyword_id = Column(UUID(as_uuid=True), ForeignKey("tbl_keywords.id"), nullable=False)
+    keyword_id = Column(UUID(as_uuid=True), nullable=False)  # Removed ForeignKey constraint
     project_staff_id = Column(UUID(as_uuid=True), nullable=True)
 
-    # Relationships
-    keyword = relationship("Keyword", back_populates="keyword_history_searches")
+    # Removed relationship to allow keyword deletion without affecting history
 
 
 class KeywordHistory(Base):
@@ -147,11 +147,11 @@ class KeywordHistory(Base):
     history_timestamp = Column(DateTime(timezone=True), nullable=False, default=datetime.now(UTC))
 
     # Snapshot of tbl_keywords data
-    keyword_id = Column(UUID(as_uuid=True), ForeignKey("tbl_keywords.id"), nullable=False)
+    keyword_id = Column(UUID(as_uuid=True), nullable=False)  # Removed ForeignKey constraint
     prefix = Column(String(255), nullable=True)
     main_keyword = Column(String(255), nullable=False)
     suffix = Column(String(255), nullable=True)
-    scan_platform = Column(String(100), nullable=True)
+    scan_platform = Column(ARRAY(String(100)), nullable=False)
     total_links_scanned = Column(Integer, nullable=True)
     status = Column(SQLEnum(KeywordStatus), nullable=True)
     favorite = Column(Boolean, nullable=True)
@@ -165,5 +165,4 @@ class KeywordHistory(Base):
     sub_niche_id = Column(UUID(as_uuid=True), nullable=True)
     project_staff_id = Column(UUID(as_uuid=True), nullable=True)
 
-    # Relationships
-    keyword = relationship("Keyword", back_populates="keyword_histories") 
+    # Removed relationship to allow keyword deletion without affecting history 
