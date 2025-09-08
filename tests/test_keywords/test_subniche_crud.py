@@ -5,9 +5,9 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.conftest import MOCK_USER_ID
-from api.main import app
+
 from api.src.keywords.models import Domain, Niche, Subniche
+from tests.conftest import MOCK_USER_ID
 
 pytestmark = [
     pytest.mark.asyncio,
@@ -23,13 +23,13 @@ async def setup_test_data(session: AsyncSession):
     session.add(domain)
     await session.commit()
     await session.refresh(domain)
-    
+
     # Create niche
     niche = Niche(id=uuid.uuid4(), name="Test Niche for Subniche", domain_id=domain.id)
     session.add(niche)
     await session.commit()
     await session.refresh(niche)
-    
+
     return domain, niche
 
 
@@ -41,12 +41,12 @@ async def test_create_subniche_status_code(
 ) -> None:
     """Test creating a subniche returns correct status code."""
     domain, niche = setup_test_data
-    
+
     subniche_data = {
         "name": "Test Subniche",
         "niche_id": str(niche.id),
     }
-    
+
     response = await client.post(
         "/keywords/subniches/",
         json=subniche_data,
@@ -63,12 +63,12 @@ async def test_create_subniche_saved_in_db(
 ) -> None:
     """Test created subniche is properly saved in database."""
     domain, niche = setup_test_data
-    
+
     subniche_data = {
         "name": "Test Subniche DB",
         "niche_id": str(niche.id),
     }
-    
+
     response = await client.post(
         "/keywords/subniches/",
         json=subniche_data,
@@ -90,7 +90,7 @@ async def test_get_subniche_status_code(
 ) -> None:
     """Test getting a subniche returns correct status code."""
     domain, niche = setup_test_data
-    
+
     # Create test subniche first
     subniche = Subniche(id=uuid.uuid4(), name="Test Subniche Get", niche_id=niche.id)
     session.add(subniche)
@@ -111,9 +111,11 @@ async def test_get_subniche_data(
 ) -> None:
     """Test getting a subniche returns correct data."""
     domain, niche = setup_test_data
-    
+
     # Create test subniche first
-    subniche = Subniche(id=uuid.uuid4(), name="Test Subniche Get Data", niche_id=niche.id)
+    subniche = Subniche(
+        id=uuid.uuid4(), name="Test Subniche Get Data", niche_id=niche.id
+    )
     session.add(subniche)
     await session.commit()
 
@@ -135,7 +137,7 @@ async def test_update_subniche_status_code(
 ) -> None:
     """Test updating a subniche returns correct status code."""
     domain, niche = setup_test_data
-    
+
     # Create test subniche first
     subniche = Subniche(id=uuid.uuid4(), name="Test Subniche Update", niche_id=niche.id)
     session.add(subniche)
@@ -161,9 +163,11 @@ async def test_update_subniche_in_db(
 ) -> None:
     """Test subniche is properly updated in database."""
     domain, niche = setup_test_data
-    
+
     # Create test subniche first
-    subniche = Subniche(id=uuid.uuid4(), name="Test Subniche Update DB", niche_id=niche.id)
+    subniche = Subniche(
+        id=uuid.uuid4(), name="Test Subniche Update DB", niche_id=niche.id
+    )
     session.add(subniche)
     await session.commit()
 
@@ -190,7 +194,7 @@ async def test_delete_subniche_status_code(
 ) -> None:
     """Test deleting a subniche returns correct status code."""
     domain, niche = setup_test_data
-    
+
     # Create test subniche first
     subniche = Subniche(id=uuid.uuid4(), name="Test Subniche Delete", niche_id=niche.id)
     session.add(subniche)
@@ -211,9 +215,11 @@ async def test_delete_subniche_from_db(
 ) -> None:
     """Test subniche is properly deleted from database."""
     domain, niche = setup_test_data
-    
+
     # Create test subniche first
-    subniche = Subniche(id=uuid.uuid4(), name="Test Subniche Delete DB", niche_id=niche.id)
+    subniche = Subniche(
+        id=uuid.uuid4(), name="Test Subniche Delete DB", niche_id=niche.id
+    )
     session.add(subniche)
     await session.commit()
 
@@ -246,7 +252,7 @@ async def test_list_subniches_data(
 ) -> None:
     """Test listing subniches returns correct data."""
     domain, niche = setup_test_data
-    
+
     # Create test subniches first
     subniches = [
         Subniche(id=uuid.uuid4(), name=f"Test Subniche List {i}", niche_id=niche.id)
@@ -277,7 +283,7 @@ async def test_get_subniches_by_niche_status_code(
 ) -> None:
     """Test getting subniches by niche returns correct status code."""
     domain, niche = setup_test_data
-    
+
     response = await client.get(
         f"/keywords/niches/{niche.id}/subniches/",
     )
@@ -293,7 +299,7 @@ async def test_get_subniches_by_niche_data(
 ) -> None:
     """Test getting subniches by niche returns correct data."""
     domain, niche = setup_test_data
-    
+
     # Create test subniches first
     subniches = [
         Subniche(id=uuid.uuid4(), name=f"Test Subniche Niche {i}", niche_id=niche.id)
@@ -314,4 +320,4 @@ async def test_get_subniches_by_niche_data(
     assert all(s["niche_id"] == str(niche.id) for s in subniches_data)
     # Verify our test subniches are in the list
     subniche_names = [s["name"] for s in subniches_data]
-    assert all(s.name in subniche_names for s in subniches) 
+    assert all(s.name in subniche_names for s in subniches)

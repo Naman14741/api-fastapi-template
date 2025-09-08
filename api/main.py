@@ -1,12 +1,13 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from api.core.config import settings
 from api.core.logging import get_logger, setup_logging
+from api.core.middleware import auth_middleware
 from api.src.keywords.routes import router as keywords_router
 from api.src.projects.routes import router as projects_router
 from api.utils.migrations import run_migrations
-from api.core.middleware import auth_middleware
-from fastapi.middleware.cors import CORSMiddleware
+
 # Set up logging configuration
 setup_logging()
 

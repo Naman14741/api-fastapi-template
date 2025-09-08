@@ -1,12 +1,17 @@
-from sqlalchemy import delete, select, update, and_, or_, func, extract
+import uuid
+from datetime import UTC, datetime
+from typing import Optional
+
+from sqlalchemy import and_, delete, extract, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-import uuid
-from datetime import datetime, date, UTC
-from typing import Optional
 
-from api.core.exceptions import AlreadyExistsException, NotFoundException, ValidationException
+from api.core.exceptions import (
+    AlreadyExistsException,
+    NotFoundException,
+    ValidationException,
+)
 from api.src.keywords.models import (
     Domain,
     Keyword,
@@ -21,8 +26,8 @@ from api.src.keywords.schemas import (
     KeywordCreate,
     KeywordHistoryCreate,
     KeywordHistorySearchCreate,
-    KeywordHistoryUpdate,
     KeywordHistorySearchUpdate,
+    KeywordHistoryUpdate,
     KeywordUpdate,
     NicheCreate,
     NicheUpdate,
@@ -42,7 +47,7 @@ class DomainRepository:
         """Create a new domain."""
         domain_dict = domain_data.model_dump()
         domain_dict["created_by"] = user_id
-        
+
         domain = Domain(**domain_dict)
         try:
             self.session.add(domain)
@@ -71,14 +76,16 @@ class DomainRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, domain_id: uuid.UUID, domain_data: DomainUpdate, user_id: str) -> Domain:
+    async def update(
+        self, domain_id: uuid.UUID, domain_data: DomainUpdate, user_id: str
+    ) -> Domain:
         """Update domain by ID."""
         update_data = domain_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
 
         update_data["updated_by"] = user_id
-        
+
         query = update(Domain).where(Domain.id == domain_id).values(**update_data)
         result = await self.session.execute(query)
 
@@ -112,13 +119,15 @@ class NicheRepository:
         domain_query = select(Domain).where(Domain.id == niche_data.domain_id)
         domain_result = await self.session.execute(domain_query)
         domain = domain_result.scalar_one_or_none()
-        
+
         if not domain:
-            raise ValidationException(f"Domain with id {niche_data.domain_id} does not exist")
-        
+            raise ValidationException(
+                f"Domain with id {niche_data.domain_id} does not exist"
+            )
+
         niche_dict = niche_data.model_dump()
         niche_dict["created_by"] = user_id
-        
+
         niche = Niche(**niche_dict)
         try:
             self.session.add(niche)
@@ -153,7 +162,9 @@ class NicheRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, niche_id: uuid.UUID, niche_data: NicheUpdate, user_id: str) -> Niche:
+    async def update(
+        self, niche_id: uuid.UUID, niche_data: NicheUpdate, user_id: str
+    ) -> Niche:
         """Update niche by ID."""
         update_data = niche_data.model_dump(exclude_unset=True)
         if not update_data:
@@ -166,9 +177,11 @@ class NicheRepository:
             domain_query = select(Domain).where(Domain.id == update_data["domain_id"])
             domain_result = await self.session.execute(domain_query)
             domain = domain_result.scalar_one_or_none()
-            
+
             if not domain:
-                raise ValidationException(f"Domain with id {update_data['domain_id']} does not exist")
+                raise ValidationException(
+                    f"Domain with id {update_data['domain_id']} does not exist"
+                )
 
         query = update(Niche).where(Niche.id == niche_id).values(**update_data)
         result = await self.session.execute(query)
@@ -203,13 +216,15 @@ class SubnicheRepository:
         niche_query = select(Niche).where(Niche.id == subniche_data.niche_id)
         niche_result = await self.session.execute(niche_query)
         niche = niche_result.scalar_one_or_none()
-        
+
         if not niche:
-            raise ValidationException(f"Niche with id {subniche_data.niche_id} does not exist")
-        
+            raise ValidationException(
+                f"Niche with id {subniche_data.niche_id} does not exist"
+            )
+
         subniche_dict = subniche_data.model_dump()
         subniche_dict["created_by"] = user_id
-        
+
         subniche = Subniche(**subniche_dict)
         try:
             self.session.add(subniche)
@@ -244,7 +259,9 @@ class SubnicheRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, subniche_id: uuid.UUID, subniche_data: SubnicheUpdate, user_id: str) -> Subniche:
+    async def update(
+        self, subniche_id: uuid.UUID, subniche_data: SubnicheUpdate, user_id: str
+    ) -> Subniche:
         """Update subniche by ID."""
         update_data = subniche_data.model_dump(exclude_unset=True)
         if not update_data:
@@ -257,9 +274,11 @@ class SubnicheRepository:
             niche_query = select(Niche).where(Niche.id == update_data["niche_id"])
             niche_result = await self.session.execute(niche_query)
             niche = niche_result.scalar_one_or_none()
-            
+
             if not niche:
-                raise ValidationException(f"Niche with id {update_data['niche_id']} does not exist")
+                raise ValidationException(
+                    f"Niche with id {update_data['niche_id']} does not exist"
+                )
 
         query = update(Subniche).where(Subniche.id == subniche_id).values(**update_data)
         result = await self.session.execute(query)
@@ -294,18 +313,22 @@ class KeywordRepository:
         domain_query = select(Domain).where(Domain.id == keyword_data.domain_id)
         domain_result = await self.session.execute(domain_query)
         domain = domain_result.scalar_one_or_none()
-        
+
         if not domain:
-            raise ValidationException(f"Domain with id {keyword_data.domain_id} does not exist")
-        
+            raise ValidationException(
+                f"Domain with id {keyword_data.domain_id} does not exist"
+            )
+
         # Validate niche exists
         niche_query = select(Niche).where(Niche.id == keyword_data.niche_id)
         niche_result = await self.session.execute(niche_query)
         niche = niche_result.scalar_one_or_none()
-        
+
         if not niche:
-            raise ValidationException(f"Niche with id {keyword_data.niche_id} does not exist")
-        
+            raise ValidationException(
+                f"Niche with id {keyword_data.niche_id} does not exist"
+            )
+
         # Validate subniches exist if provided
         subniche_names = []
         if keyword_data.list_sub_niche_id:
@@ -313,29 +336,33 @@ class KeywordRepository:
                 subniche_query = select(Subniche).where(Subniche.id == subniche_id)
                 subniche_result = await self.session.execute(subniche_query)
                 subniche = subniche_result.scalar_one_or_none()
-                
+
                 if not subniche:
-                    raise ValidationException(f"Subniche with id {subniche_id} does not exist")
+                    raise ValidationException(
+                        f"Subniche with id {subniche_id} does not exist"
+                    )
                 subniche_names.append(subniche.name)
-        
+
         # Add user information
         keyword_dict = keyword_data.model_dump()
         keyword_dict["created_at"] = datetime.now(UTC)
-        
+
         # Generate full_keyword = prefix + domain + niche + subniches + main_keyword + suffix
         subniche_names_str = " ".join(subniche_names) if subniche_names else ""
-        keyword_dict["full_keyword"] = f"{keyword_data.prefix or ''} {domain.name} {niche.name} {subniche_names_str} {keyword_data.main_keyword} {keyword_data.suffix or ''}".strip()
-        
+        keyword_dict["full_keyword"] = (
+            f"{keyword_data.prefix or ''} {domain.name} {niche.name} {subniche_names_str} {keyword_data.main_keyword} {keyword_data.suffix or ''}".strip()
+        )
+
         # Set default values
         keyword_dict["created_by"] = user_id
         keyword_dict["project_staff_id"] = user_id
-        
+
         keyword = Keyword(**keyword_dict)
         try:
             self.session.add(keyword)
             await self.session.commit()
             await self.session.refresh(keyword)
-            
+
             # Create keyword history record for INSERT action
             history_data = {
                 "history_action": "INSERT",
@@ -357,11 +384,11 @@ class KeywordRepository:
                 "list_sub_niche_id": keyword.list_sub_niche_id,
                 "project_staff_id": keyword.project_staff_id,
             }
-            
+
             history = KeywordHistory(**history_data)
             self.session.add(history)
             await self.session.commit()
-            
+
             return keyword
         except IntegrityError:
             await self.session.rollback()
@@ -387,7 +414,7 @@ class KeywordRepository:
         else:
             # Staff can only see their own keywords
             query = select(Keyword).where(Keyword.project_staff_id == user_id)
-            
+
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
@@ -408,8 +435,6 @@ class KeywordRepository:
         query = select(Keyword).where(Keyword.list_sub_niche_id.contains([subniche_id]))
         result = await self.session.execute(query)
         return list(result.scalars().all())
-
-
 
     async def get_favorites(self) -> list[Keyword]:
         """Get favorite keywords."""
@@ -432,77 +457,78 @@ class KeywordRepository:
         created_at_year: Optional[int] = None,
         search: Optional[str] = None,
         page: int = 1,
-        limit: int = 10
+        limit: int = 10,
     ) -> tuple[list[Keyword], int]:
         """Get keywords with filters and pagination."""
         # Build base query with eager loading of relationships
         query = select(Keyword).options(
-            selectinload(Keyword.domain),
-            selectinload(Keyword.niche)
+            selectinload(Keyword.domain), selectinload(Keyword.niche)
         )
-        
+
         # Apply user role filter
         if not is_leader:
             query = query.where(Keyword.project_staff_id == user_id)
-        
+
         # Apply filters
         filters = []
-        
+
         if domain_id:
             filters.append(Keyword.domain_id == domain_id)
-        
+
         if niche_id:
             filters.append(Keyword.niche_id == niche_id)
-        
+
         if sub_niche_id:
             filters.append(Keyword.list_sub_niche_id.contains([sub_niche_id]))
-        
+
         if project_staff_id:
             filters.append(Keyword.project_staff_id == project_staff_id)
-        
+
         if status:
             filters.append(Keyword.status == status)
-        
+
         if status_run:
             filters.append(Keyword.status_run == status_run)
-        
+
         if favorite is not None:
             filters.append(Keyword.favorite == favorite)
-        
+
         if created_at_month and created_at_year:
             filters.append(
                 and_(
-                    extract('month', Keyword.created_at) == created_at_month,
-                    extract('year', Keyword.created_at) == created_at_year
+                    extract("month", Keyword.created_at) == created_at_month,
+                    extract("year", Keyword.created_at) == created_at_year,
                 )
             )
-        
+
         if search:
             filters.append(Keyword.full_keyword.ilike(f"%{search}%"))
-        
+
         if filters:
             query = query.where(and_(*filters))
-        
+
         # Get total count for pagination
         count_query = select(func.count()).select_from(query.subquery())
         count_result = await self.session.execute(count_query)
         total_items = count_result.scalar()
-        
+
         # Apply pagination
         offset = (page - 1) * limit
         query = query.offset(offset).limit(limit)
-        
+
         # Execute query
         result = await self.session.execute(query)
         keywords = list(result.scalars().all())
-        
+
         return keywords, total_items
 
-    async def update(self, keyword_id: uuid.UUID, keyword_data: KeywordUpdate, user_id: str) -> Keyword:
+    async def update(
+        self, keyword_id: uuid.UUID, keyword_data: KeywordUpdate, user_id: str
+    ) -> Keyword:
         """Update keyword by ID."""
         # Get the current keyword data before update
         current_keyword = await self.get_by_id(keyword_id)
-        
+
         update_data = keyword_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
@@ -517,10 +543,10 @@ class KeywordRepository:
             raise NotFoundException(f"Keyword with id {keyword_id} not found")
 
         await self.session.commit()
-        
+
         # Get updated keyword
         updated_keyword = await self.get_by_id(keyword_id)
-        
+
         # Create keyword history record for UPDATE action
         # Only track the fields that are actually being updated
         history_data = {
@@ -543,18 +569,18 @@ class KeywordRepository:
             "list_sub_niche_id": updated_keyword.list_sub_niche_id,
             "project_staff_id": updated_keyword.project_staff_id,
         }
-        
+
         history = KeywordHistory(**history_data)
         self.session.add(history)
         await self.session.commit()
-        
+
         return updated_keyword
 
     async def delete(self, keyword_id: uuid.UUID) -> None:
         """Delete keyword by ID."""
         # Get the keyword data before deletion
         keyword = await self.get_by_id(keyword_id)
-        
+
         # Create keyword history record for DELETE action before deleting the keyword
         history_data = {
             "history_action": "DELETE",
@@ -576,11 +602,11 @@ class KeywordRepository:
             "list_sub_niche_id": keyword.list_sub_niche_id,
             "project_staff_id": keyword.project_staff_id,
         }
-        
+
         history = KeywordHistory(**history_data)
         self.session.add(history)
         await self.session.commit()
-        
+
         # Now delete the keyword (history records will remain as audit trail)
         query = delete(Keyword).where(Keyword.id == keyword_id)
         result = await self.session.execute(query)
@@ -598,15 +624,19 @@ class KeywordHistorySearchRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, history_data: KeywordHistorySearchCreate) -> KeywordHistorySearch:
+    async def create(
+        self, history_data: KeywordHistorySearchCreate
+    ) -> KeywordHistorySearch:
         """Create a new keyword history search."""
         # Validate keyword exists
         keyword_query = select(Keyword).where(Keyword.id == history_data.keyword_id)
         keyword_result = await self.session.execute(keyword_query)
         keyword = keyword_result.scalar_one_or_none()
-        
+
         if not keyword:
-            raise ValidationException(f"Keyword with id {history_data.keyword_id} does not exist")
+            raise ValidationException(
+                f"Keyword with id {history_data.keyword_id} does not exist"
+            )
 
         history = KeywordHistorySearch(**history_data.model_dump())
         try:
@@ -620,12 +650,16 @@ class KeywordHistorySearchRepository:
 
     async def get_by_id(self, history_id: uuid.UUID) -> KeywordHistorySearch:
         """Get keyword history search by ID."""
-        query = select(KeywordHistorySearch).where(KeywordHistorySearch.id == history_id)
+        query = select(KeywordHistorySearch).where(
+            KeywordHistorySearch.id == history_id
+        )
         result = await self.session.execute(query)
         history = result.scalar_one_or_none()
 
         if not history:
-            raise NotFoundException(f"Keyword history search with id {history_id} not found")
+            raise NotFoundException(
+                f"Keyword history search with id {history_id} not found"
+            )
         return history
 
     async def get_all(self) -> list[KeywordHistorySearch]:
@@ -634,13 +668,19 @@ class KeywordHistorySearchRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def get_by_keyword_id(self, keyword_id: uuid.UUID) -> list[KeywordHistorySearch]:
+    async def get_by_keyword_id(
+        self, keyword_id: uuid.UUID
+    ) -> list[KeywordHistorySearch]:
         """Get keyword history searches by keyword ID."""
-        query = select(KeywordHistorySearch).where(KeywordHistorySearch.keyword_id == keyword_id)
+        query = select(KeywordHistorySearch).where(
+            KeywordHistorySearch.keyword_id == keyword_id
+        )
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, history_id: uuid.UUID, history_data: KeywordHistorySearchUpdate) -> KeywordHistorySearch:
+    async def update(
+        self, history_id: uuid.UUID, history_data: KeywordHistorySearchUpdate
+    ) -> KeywordHistorySearch:
         """Update keyword history search by ID."""
         update_data = history_data.model_dump(exclude_unset=True)
         if not update_data:
@@ -648,29 +688,43 @@ class KeywordHistorySearchRepository:
 
         # Validate keyword exists if keyword_id is being updated
         if "keyword_id" in update_data:
-            keyword_query = select(Keyword).where(Keyword.id == update_data["keyword_id"])
+            keyword_query = select(Keyword).where(
+                Keyword.id == update_data["keyword_id"]
+            )
             keyword_result = await self.session.execute(keyword_query)
             keyword = keyword_result.scalar_one_or_none()
-            
+
             if not keyword:
-                raise ValidationException(f"Keyword with id {update_data['keyword_id']} does not exist")
-        
-        query = update(KeywordHistorySearch).where(KeywordHistorySearch.id == history_id).values(**update_data)
+                raise ValidationException(
+                    f"Keyword with id {update_data['keyword_id']} does not exist"
+                )
+
+        query = (
+            update(KeywordHistorySearch)
+            .where(KeywordHistorySearch.id == history_id)
+            .values(**update_data)
+        )
         result = await self.session.execute(query)
 
         if result.rowcount == 0:
-            raise NotFoundException(f"Keyword history search with id {history_id} not found")
+            raise NotFoundException(
+                f"Keyword history search with id {history_id} not found"
+            )
 
         await self.session.commit()
         return await self.get_by_id(history_id)
 
     async def delete(self, history_id: uuid.UUID) -> None:
         """Delete keyword history search by ID."""
-        query = delete(KeywordHistorySearch).where(KeywordHistorySearch.id == history_id)
+        query = delete(KeywordHistorySearch).where(
+            KeywordHistorySearch.id == history_id
+        )
         result = await self.session.execute(query)
 
         if result.rowcount == 0:
-            raise NotFoundException(f"Keyword history search with id {history_id} not found")
+            raise NotFoundException(
+                f"Keyword history search with id {history_id} not found"
+            )
 
         await self.session.commit()
 
@@ -688,10 +742,12 @@ class KeywordHistoryRepository:
         keyword_query = select(Keyword).where(Keyword.id == history_data.keyword_id)
         keyword_result = await self.session.execute(keyword_query)
         keyword = keyword_result.scalar_one_or_none()
-        
+
         if not keyword:
-            raise ValidationException(f"Keyword with id {history_data.keyword_id} does not exist")
-        
+            raise ValidationException(
+                f"Keyword with id {history_data.keyword_id} does not exist"
+            )
+
         history = KeywordHistory(**history_data.model_dump())
         try:
             self.session.add(history)
@@ -724,7 +780,9 @@ class KeywordHistoryRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, history_id: uuid.UUID, history_data: KeywordHistoryUpdate) -> KeywordHistory:
+    async def update(
+        self, history_id: uuid.UUID, history_data: KeywordHistoryUpdate
+    ) -> KeywordHistory:
         """Update keyword history by ID."""
         update_data = history_data.model_dump(exclude_unset=True)
         if not update_data:
@@ -732,14 +790,22 @@ class KeywordHistoryRepository:
 
         # Validate keyword exists if keyword_id is being updated
         if "keyword_id" in update_data:
-            keyword_query = select(Keyword).where(Keyword.id == update_data["keyword_id"])
+            keyword_query = select(Keyword).where(
+                Keyword.id == update_data["keyword_id"]
+            )
             keyword_result = await self.session.execute(keyword_query)
             keyword = keyword_result.scalar_one_or_none()
-            
+
             if not keyword:
-                raise ValidationException(f"Keyword with id {update_data['keyword_id']} does not exist")
-        
-        query = update(KeywordHistory).where(KeywordHistory.id == history_id).values(**update_data)
+                raise ValidationException(
+                    f"Keyword with id {update_data['keyword_id']} does not exist"
+                )
+
+        query = (
+            update(KeywordHistory)
+            .where(KeywordHistory.id == history_id)
+            .values(**update_data)
+        )
         result = await self.session.execute(query)
 
         if result.rowcount == 0:
@@ -756,4 +822,4 @@ class KeywordHistoryRepository:
         if result.rowcount == 0:
             raise NotFoundException(f"Keyword history with id {history_id} not found")
 
-        await self.session.commit() 
+        await self.session.commit()

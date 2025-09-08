@@ -18,4 +18,4 @@ async def test_root(client: AsyncClient) -> None:
     """Test root endpoint."""
     response = await client.get("/")
     assert response.status_code == 200
-    assert response.json() == {"message": "Welcome to Keyword API!"} 
+    assert response.json() == {"message": "Welcome to Keyword API!"}

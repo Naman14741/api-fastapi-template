@@ -1,29 +1,22 @@
-from sqlalchemy import delete, select, update, and_, or_, func, extract
+import uuid
+from typing import Any, Dict, List
+
+from sqlalchemy import and_, delete, extract, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
-import uuid
-from datetime import datetime, date, UTC
-from typing import Optional, List, Dict, Any
-import math
 
-from api.core.exceptions import AlreadyExistsException, NotFoundException, ValidationException
-from api.src.projects.models import (
-    Project,
-    ProjectHistory,
-    ProjectAccount,
-    ProjectTask,
-)
+from api.core.exceptions import AlreadyExistsException, NotFoundException
+from api.src.projects.models import Project, ProjectAccount, ProjectHistory, ProjectTask
 from api.src.projects.schemas import (
+    ProjectAccountCreate,
+    ProjectAccountUpdate,
     ProjectCreate,
-    ProjectUpdate,
     ProjectFilters,
     ProjectHistoryCreate,
     ProjectHistoryUpdate,
-    ProjectAccountCreate,
-    ProjectAccountUpdate,
     ProjectTaskCreate,
     ProjectTaskUpdate,
+    ProjectUpdate,
 )
 
 
@@ -38,7 +31,7 @@ class ProjectRepository:
         """Create a new project."""
         project_dict = project_data.model_dump()
         project_dict["created_by"] = user_id
-        
+
         project = Project(**project_dict)
         try:
             self.session.add(project)
@@ -73,59 +66,61 @@ class ProjectRepository:
     ) -> tuple[list[Project], int]:
         """Get projects with filters and pagination."""
         query = select(Project)
-        
+
         # Apply filters
         if filters.status_project:
             query = query.where(Project.status_project == filters.status_project)
-        
+
         if filters.status_data:
             query = query.where(Project.status_data == filters.status_data)
-        
+
         if filters.project_staff_id:
             query = query.where(Project.project_staff_id == filters.project_staff_id)
-        
+
         if filters.update_date:
             # Parse YYYY-MM format
             try:
-                year, month = filters.update_date.split('-')
+                year, month = filters.update_date.split("-")
                 query = query.where(
                     and_(
-                        extract('year', Project.update_date) == int(year),
-                        extract('month', Project.update_date) == int(month)
+                        extract("year", Project.update_date) == int(year),
+                        extract("month", Project.update_date) == int(month),
                     )
                 )
             except ValueError:
                 pass  # Invalid date format, skip filter
-        
+
         if filters.search_name:
             query = query.where(Project.name.ilike(f"%{filters.search_name}%"))
-        
+
         if filters.search_link:
             query = query.where(Project.url.ilike(f"%{filters.search_link}%"))
-        
+
         # Get total count
         count_query = select(func.count()).select_from(query.subquery())
         total_result = await self.session.execute(count_query)
         total_count = total_result.scalar()
-        
+
         # Apply pagination
         offset = (filters.page - 1) * filters.limit
         query = query.offset(offset).limit(filters.limit)
-        
+
         # Execute query
         result = await self.session.execute(query)
         projects = list(result.scalars().all())
-        
+
         return projects, total_count
 
-    async def update(self, project_id: uuid.UUID, project_data: ProjectUpdate, user_id: str) -> Project:
+    async def update(
+        self, project_id: uuid.UUID, project_data: ProjectUpdate, user_id: str
+    ) -> Project:
         """Update project by ID."""
         update_data = project_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
 
         update_data["updated_by"] = user_id
-        
+
         query = update(Project).where(Project.id == project_id).values(**update_data)
         result = await self.session.execute(query)
 
@@ -174,18 +169,18 @@ class ProjectRepository:
         for project_id in project_ids:
             try:
                 await self.delete(project_id)
-                results.append({
-                    "id": str(project_id),
-                    "success": True,
-                    "message": "Project deleted successfully"
-                })
+                results.append(
+                    {
+                        "id": str(project_id),
+                        "success": True,
+                        "message": "Project deleted successfully",
+                    }
+                )
                 success_count += 1
             except Exception as e:
-                results.append({
-                    "id": str(project_id),
-                    "success": False,
-                    "message": str(e)
-                })
+                results.append(
+                    {"id": str(project_id), "success": False, "message": str(e)}
+                )
                 error_count += 1
 
         return {
@@ -193,8 +188,8 @@ class ProjectRepository:
             "summary": {
                 "total": len(project_ids),
                 "success": success_count,
-                "error": error_count
-            }
+                "error": error_count,
+            },
         }
 
 
@@ -209,7 +204,7 @@ class ProjectHistoryRepository:
         """Create a new project history record."""
         history_dict = history_data.model_dump()
         history = ProjectHistory(**history_dict)
-        
+
         self.session.add(history)
         await self.session.commit()
         await self.session.refresh(history)
@@ -237,13 +232,19 @@ class ProjectHistoryRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, history_id: uuid.UUID, history_data: ProjectHistoryUpdate) -> ProjectHistory:
+    async def update(
+        self, history_id: uuid.UUID, history_data: ProjectHistoryUpdate
+    ) -> ProjectHistory:
         """Update project history by ID."""
         update_data = history_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
-        
-        query = update(ProjectHistory).where(ProjectHistory.history_id == history_id).values(**update_data)
+
+        query = (
+            update(ProjectHistory)
+            .where(ProjectHistory.history_id == history_id)
+            .values(**update_data)
+        )
         result = await self.session.execute(query)
 
         if result.rowcount == 0:
@@ -270,11 +271,13 @@ class ProjectAccountRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, account_data: ProjectAccountCreate, user_id: str) -> ProjectAccount:
+    async def create(
+        self, account_data: ProjectAccountCreate, user_id: str
+    ) -> ProjectAccount:
         """Create a new project account."""
         account_dict = account_data.model_dump()
         account_dict["created_by"] = user_id
-        
+
         account = ProjectAccount(**account_dict)
         try:
             self.session.add(account)
@@ -309,15 +312,21 @@ class ProjectAccountRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, account_id: uuid.UUID, account_data: ProjectAccountUpdate, user_id: str) -> ProjectAccount:
+    async def update(
+        self, account_id: uuid.UUID, account_data: ProjectAccountUpdate, user_id: str
+    ) -> ProjectAccount:
         """Update project account by ID."""
         update_data = account_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
 
         update_data["updated_by"] = user_id
-        
-        query = update(ProjectAccount).where(ProjectAccount.id == account_id).values(**update_data)
+
+        query = (
+            update(ProjectAccount)
+            .where(ProjectAccount.id == account_id)
+            .values(**update_data)
+        )
         result = await self.session.execute(query)
 
         if result.rowcount == 0:
@@ -348,7 +357,7 @@ class ProjectTaskRepository:
         """Create a new project task."""
         task_dict = task_data.model_dump()
         task_dict["created_by"] = user_id
-        
+
         task = ProjectTask(**task_dict)
         self.session.add(task)
         await self.session.commit()
@@ -377,15 +386,19 @@ class ProjectTaskRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
-    async def update(self, task_id: uuid.UUID, task_data: ProjectTaskUpdate, user_id: str) -> ProjectTask:
+    async def update(
+        self, task_id: uuid.UUID, task_data: ProjectTaskUpdate, user_id: str
+    ) -> ProjectTask:
         """Update project task by ID."""
         update_data = task_data.model_dump(exclude_unset=True)
         if not update_data:
             raise ValueError("No fields to update")
 
         update_data["updated_by"] = user_id
-        
-        query = update(ProjectTask).where(ProjectTask.id == task_id).values(**update_data)
+
+        query = (
+            update(ProjectTask).where(ProjectTask.id == task_id).values(**update_data)
+        )
         result = await self.session.execute(query)
 
         if result.rowcount == 0:
@@ -403,4 +416,3 @@ class ProjectTaskRepository:
             raise NotFoundException(f"Project task with id {task_id} not found")
 
         await self.session.commit()
-

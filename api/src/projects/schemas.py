@@ -1,15 +1,17 @@
 ### schemas.py
 
-from datetime import datetime, date
-from typing import Any, Optional, List,Dict
 import uuid
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
+
 
 # ===== Pagination Schemas =====
 class PaginatedResponse(BaseModel):
     """Base schema for paginated responses."""
+
     items: list[Any]
     total_items: int
     page: int
@@ -20,42 +22,57 @@ class PaginatedResponse(BaseModel):
 # ===== Project Schemas =====
 class ProjectBase(BaseModel):
     """Base schema for Project data."""
+
     name: str = Field(..., min_length=1, max_length=255, description="Project name")
     project_staff_id: Optional[uuid.UUID] = Field(None, description="Project staff ID")
     start_date: Optional[date] = Field(None, description="Project start date")
     update_date: Optional[date] = Field(None, description="Project update date")
-    status_project: Optional[str] = Field(None, max_length=100, description="Project status")
+    status_project: Optional[str] = Field(
+        None, max_length=100, description="Project status"
+    )
     status_data: Optional[str] = Field(None, max_length=100, description="Data status")
     introduction: Optional[str] = Field(None, description="Project introduction")
     commission_policy: Optional[str] = Field(None, description="Commission policy")
     reward_policy: Optional[str] = Field(None, description="Reward policy")
     other_policy: Optional[str] = Field(None, description="Other policy")
-    withdrawal_status: Optional[str] = Field(None, max_length=100, description="Withdrawal status")
+    withdrawal_status: Optional[str] = Field(
+        None, max_length=100, description="Withdrawal status"
+    )
     traffic_info: Optional[str] = Field(None, description="Traffic information")
     url: Optional[str] = Field(None, max_length=2048, description="Google Trends URL")
     evaluation_reason: Optional[str] = Field(None, description="Evaluation reason")
     score_pre_run_check: Optional[str] = Field(None, description="Pre-run check score")
-    run_approval: Optional[str] = Field(None, max_length=50, description="Run approval status")
+    run_approval: Optional[str] = Field(
+        None, max_length=50, description="Run approval status"
+    )
     leader_note: Optional[str] = Field(None, description="Leader notes")
-    score_post_test_run_summary: Optional[str] = Field(None, description="Post-test summary score")
+    score_post_test_run_summary: Optional[str] = Field(
+        None, description="Post-test summary score"
+    )
     run_level: Optional[Decimal] = Field(None, description="Run level score")
     stop_reason: Optional[str] = Field(None, description="Stop reason")
-    type_import_project: Optional[str] = Field(None, max_length=255, description="Import project type")
-    id_ai_extracted_project: Optional[str] = Field(None, max_length=255, description="AI extracted project ID")
+    type_import_project: Optional[str] = Field(
+        None, max_length=255, description="Import project type"
+    )
+    id_ai_extracted_project: Optional[str] = Field(
+        None, max_length=255, description="AI extracted project ID"
+    )
     note: Optional[str] = Field(None, description="General notes")
 
 
 class ProjectCreate(ProjectBase):
     """Schema for creating a new project."""
+
     name: str = Field(..., min_length=1, max_length=255, description="Project name")
     url: str = Field(..., max_length=2048, description="Project link")
 
 
 class ProjectCreateEnhanced(BaseModel):
     """Enhanced schema for creating a new project with validation."""
+
     name: str = Field(..., description="Project name")
     url: str = Field(..., description="Project link")
-    
+
     # Optional fields
     introduction: Optional[str] = Field(None, description="Introduction")
     commission_policy: Optional[str] = Field(None, description="Commission policy")
@@ -63,14 +80,19 @@ class ProjectCreateEnhanced(BaseModel):
     other_policy: Optional[str] = Field(None, description="Other policy")
     traffic_info: Optional[str] = Field(None, description="Traffic information")
     stop_reason: Optional[str] = Field(None, description="Stop reason")
-    
+
     # Auto-filled fields
-    status_project: Optional[str] = Field(default="Đang tìm hiểu", description="Status project")
-    start_date: Optional[date] = Field(default_factory=date.today, description="Start date")
+    status_project: Optional[str] = Field(
+        default="Đang tìm hiểu", description="Status project"
+    )
+    start_date: Optional[date] = Field(
+        default_factory=date.today, description="Start date"
+    )
 
 
 class ProjectUpdate(BaseModel):
     """Schema for updating an existing project."""
+
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     project_staff_id: Optional[uuid.UUID] = None
     start_date: Optional[date] = None
@@ -98,6 +120,7 @@ class ProjectUpdate(BaseModel):
 
 class ProjectResponse(ProjectBase):
     """Schema for project responses."""
+
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     created_at: Optional[datetime] = None
@@ -108,12 +131,14 @@ class ProjectResponse(ProjectBase):
 
 class PaginatedProjectResponse(PaginatedResponse):
     """Schema for paginated project responses."""
+
     items: list[ProjectResponse]
 
 
 # ===== Project History Schemas =====
 class ProjectHistoryBase(BaseModel):
     """Base schema for Project History data."""
+
     history_action: str = Field(..., max_length=10, description="History action")
     project_id: uuid.UUID = Field(..., description="Project ID")
     name: Optional[str] = Field(None, max_length=255)
@@ -147,6 +172,7 @@ class ProjectHistoryCreate(ProjectHistoryBase):
 
 class ProjectHistoryUpdate(BaseModel):
     """Schema for updating an existing project history record."""
+
     history_action: Optional[str] = Field(None, max_length=10)
     project_id: Optional[uuid.UUID] = None
     name: Optional[str] = Field(None, max_length=255)
@@ -176,6 +202,7 @@ class ProjectHistoryUpdate(BaseModel):
 
 class ProjectHistoryResponse(ProjectHistoryBase):
     """Schema for project history responses."""
+
     model_config = ConfigDict(from_attributes=True)
     history_id: uuid.UUID
     history_timestamp: datetime
@@ -184,25 +211,40 @@ class ProjectHistoryResponse(ProjectHistoryBase):
 # ===== Project Account Schemas =====
 class ProjectAccountBase(BaseModel):
     """Base schema for Project Account data."""
-    account_name: str = Field(..., min_length=1, max_length=255, description="Account name")
+
+    account_name: str = Field(
+        ..., min_length=1, max_length=255, description="Account name"
+    )
     project_id: uuid.UUID = Field(..., description="Project ID")
     login_url: Optional[str] = Field(None, max_length=2048, description="Login URL")
     project_staff_id: Optional[uuid.UUID] = Field(None, description="Project staff ID")
     digital_staff_id: Optional[uuid.UUID] = Field(None, description="Digital staff ID")
     email_name: Optional[str] = Field(None, max_length=255, description="Email name")
-    email_password: Optional[str] = Field(None, max_length=255, description="Email password")
-    email_recovery: Optional[str] = Field(None, max_length=255, description="Email recovery")
+    email_password: Optional[str] = Field(
+        None, max_length=255, description="Email password"
+    )
+    email_recovery: Optional[str] = Field(
+        None, max_length=255, description="Email recovery"
+    )
     email_2fa_key: Optional[str] = Field(None, description="Email 2FA key")
-    platform_username: Optional[str] = Field(None, max_length=255, description="Platform username")
-    platform_password: Optional[str] = Field(None, max_length=255, description="Platform password")
+    platform_username: Optional[str] = Field(
+        None, max_length=255, description="Platform username"
+    )
+    platform_password: Optional[str] = Field(
+        None, max_length=255, description="Platform password"
+    )
     ref_link: Optional[str] = Field(None, max_length=2048, description="Referral link")
     vps_proxy_info: Optional[str] = Field(None, description="VPS proxy information")
-    digital_status: Optional[str] = Field(None, max_length=100, description="Digital status")
+    digital_status: Optional[str] = Field(
+        None, max_length=100, description="Digital status"
+    )
     payment_method: Optional[str] = Field(None, description="Payment method")
     two_fa_key: Optional[str] = Field(None, description="Two-factor authentication key")
     kyc_status: Optional[str] = Field(None, max_length=50, description="KYC status")
     project_note: Optional[str] = Field(None, description="Project note")
-    link_shared_date_to_staff: Optional[date] = Field(None, description="Link shared date to staff")
+    link_shared_date_to_staff: Optional[date] = Field(
+        None, description="Link shared date to staff"
+    )
     digital_note: Optional[str] = Field(None, description="Digital note")
 
 
@@ -212,6 +254,7 @@ class ProjectAccountCreate(ProjectAccountBase):
 
 class ProjectAccountUpdate(BaseModel):
     """Schema for updating an existing project account."""
+
     account_name: Optional[str] = Field(None, min_length=1, max_length=255)
     project_id: Optional[uuid.UUID] = None
     login_url: Optional[str] = Field(None, max_length=2048)
@@ -236,6 +279,7 @@ class ProjectAccountUpdate(BaseModel):
 
 class ProjectAccountResponse(ProjectAccountBase):
     """Schema for project account responses."""
+
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     created_at: Optional[datetime] = None
@@ -247,9 +291,14 @@ class ProjectAccountResponse(ProjectAccountBase):
 # ===== Project Task Schemas =====
 class ProjectTaskBase(BaseModel):
     """Base schema for Project Task data."""
+
     project_id: uuid.UUID = Field(..., description="Project ID")
-    assigned_to_staff_id: Optional[uuid.UUID] = Field(None, description="Assigned to staff ID")
-    created_by_staff_id: Optional[uuid.UUID] = Field(None, description="Created by staff ID")
+    assigned_to_staff_id: Optional[uuid.UUID] = Field(
+        None, description="Assigned to staff ID"
+    )
+    created_by_staff_id: Optional[uuid.UUID] = Field(
+        None, description="Created by staff ID"
+    )
     due_date: Optional[date] = Field(None, description="Due date")
     title: str = Field(..., min_length=1, max_length=255, description="Task title")
     description: Optional[str] = Field(None, description="Task description")
@@ -262,6 +311,7 @@ class ProjectTaskCreate(ProjectTaskBase):
 
 class ProjectTaskUpdate(BaseModel):
     """Schema for updating an existing project task."""
+
     project_id: Optional[uuid.UUID] = None
     assigned_to_staff_id: Optional[uuid.UUID] = None
     created_by_staff_id: Optional[uuid.UUID] = None
@@ -273,6 +323,7 @@ class ProjectTaskUpdate(BaseModel):
 
 class ProjectTaskResponse(ProjectTaskBase):
     """Schema for project task responses."""
+
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     created_at: Optional[datetime] = None
@@ -284,6 +335,7 @@ class ProjectTaskResponse(ProjectTaskBase):
 # ===== Filter Schemas =====
 class ProjectFilters(BaseModel):
     """Schema for project filters."""
+
     status_project: Optional[str] = None
     status_data: Optional[str] = None
     project_staff_id: Optional[uuid.UUID] = None
@@ -297,6 +349,7 @@ class ProjectFilters(BaseModel):
 # ===== Utility Schemas =====
 class URLValidationResult(BaseModel):
     """Schema for URL validation result."""
+
     is_valid: bool
     status_code: Optional[int] = None
     error_message: Optional[str] = None
@@ -305,6 +358,7 @@ class URLValidationResult(BaseModel):
 
 class ProjectDuplicateCheck(BaseModel):
     """Schema for project duplicate check result."""
+
     is_duplicate: bool
     duplicate_type: Optional[str] = None  # "name" or "link"
     existing_project_id: Optional[uuid.UUID] = None
@@ -314,6 +368,7 @@ class ProjectDuplicateCheck(BaseModel):
 
 class ProjectCreateResponse(BaseModel):
     """Schema for project creation response."""
+
     success: bool
     project: Optional[ProjectResponse] = None
     duplicate_check: Optional[ProjectDuplicateCheck] = None
@@ -323,16 +378,21 @@ class ProjectCreateResponse(BaseModel):
 
 class BulkDeleteRequest(BaseModel):
     """Schema for bulk delete request."""
+
     ids: List[uuid.UUID] = Field(..., description="List of project IDs to delete")
 
 
 class BulkDeleteResponse(BaseModel):
     """Schema for bulk delete response."""
-    results: List[Dict[str, Any]] = Field(..., description="Results of delete operations")
+
+    results: List[Dict[str, Any]] = Field(
+        ..., description="Results of delete operations"
+    )
 
 
 class DeleteProjectResponse(BaseModel):
     """Schema for single project delete response."""
+
     message: str = Field(..., description="Delete operation message")
     success: bool = Field(..., description="Whether delete was successful")
 
@@ -340,6 +400,7 @@ class DeleteProjectResponse(BaseModel):
 # ===== Export/Import Schemas =====
 class ExportFieldMapping(BaseModel):
     """Schema for export field selection parameters."""
+
     project_staff_name: bool = Field(False, description="Include project staff name")
     start_date: bool = Field(False, description="Include project start date")
     update_date: bool = Field(False, description="Include project update date")
@@ -353,28 +414,38 @@ class ExportFieldMapping(BaseModel):
     evaluation_reason: bool = Field(False, description="Include evaluation reason")
     score_pre_run_check: bool = Field(False, description="Include pre-run check score")
     leader_note: bool = Field(False, description="Include leader notes")
-    score_post_test_run_summary: bool = Field(False, description="Include post-test summary score")
+    score_post_test_run_summary: bool = Field(
+        False, description="Include post-test summary score"
+    )
     run_level: bool = Field(False, description="Include run level score")
     stop_reason: bool = Field(False, description="Include stop reason")
     note: bool = Field(False, description="Include general notes")
     type_import_project: bool = Field(True, description="Include import project type")
-    id_ai_extracted_project: bool = Field(False, description="Include AI extracted project ID")
+    id_ai_extracted_project: bool = Field(
+        False, description="Include AI extracted project ID"
+    )
 
 
 class ExportProjectsRequest(BaseModel):
     """Schema for export projects request parameters."""
-    project_ids: Optional[str] = Field(None, description="Project IDs to export (comma-separated, e.g., '1,2,3'). If not provided, all projects will be exported.")
+
+    project_ids: Optional[str] = Field(
+        None,
+        description="Project IDs to export (comma-separated, e.g., '1,2,3'). If not provided, all projects will be exported.",
+    )
     field_mapping: ExportFieldMapping = Field(default_factory=ExportFieldMapping)
 
 
 class ExportProjectsResponse(BaseModel):
     """Schema for export projects response."""
+
     content: bytes
     headers: Dict[str, str]
 
 
 class ImportExcelResponse(BaseModel):
     """Schema for import Excel response."""
+
     status: str = Field(..., description="Status of import operation")
     message: str = Field(..., description="Response message")
     session_id: str = Field(..., description="Session ID for tracking")
@@ -385,11 +456,13 @@ class ImportExcelResponse(BaseModel):
 
 class ImportVerifyRequest(BaseModel):
     """Schema for import verification request."""
+
     session_id: str = Field(..., description="Session ID from import-excel")
 
 
 class ImportVerifyResponse(BaseModel):
     """Schema for import verification response."""
+
     success: bool = Field(..., description="Whether verification was successful")
     message: str = Field(..., description="Verification message")
     session_id: str = Field(..., description="Session ID")
@@ -399,12 +472,16 @@ class ImportVerifyResponse(BaseModel):
 
 class ImportBulkCreateRequest(BaseModel):
     """Schema for bulk create from session request."""
+
     session_id: str = Field(..., description="Session ID from import-verify")
-    create_only_success: bool = Field(True, description="Only create projects with success status")
+    create_only_success: bool = Field(
+        True, description="Only create projects with success status"
+    )
 
 
 class ImportBulkCreateResponse(BaseModel):
     """Schema for bulk create from session response."""
+
     success: bool = Field(..., description="Whether bulk creation was successful")
     message: str = Field(..., description="Bulk creation message")
     session_id: str = Field(..., description="Session ID")
@@ -415,16 +492,24 @@ class ImportBulkCreateResponse(BaseModel):
 # ===== Generic Response Schemas =====
 class APIResponse(BaseModel):
     """Generic API response wrapper."""
+
     success: bool = Field(..., description="Whether the operation was successful")
     message: str = Field(..., description="Response message")
     data: Optional[Dict[str, Any]] = Field(None, description="Response data")
-    timestamp: datetime = Field(default_factory=datetime.now, description="Response timestamp")
+    timestamp: datetime = Field(
+        default_factory=datetime.now, description="Response timestamp"
+    )
 
 
 class PaginatedAPIResponse(BaseModel):
     """Generic paginated API response wrapper."""
+
     success: bool = Field(..., description="Whether the operation was successful")
     message: str = Field(..., description="Response message")
     data: Optional[Dict[str, Any]] = Field(None, description="Response data")
-    pagination: Optional[Dict[str, Any]] = Field(None, description="Pagination information")
-    timestamp: datetime = Field(default_factory=datetime.now, description="Response timestamp")
+    pagination: Optional[Dict[str, Any]] = Field(
+        None, description="Pagination information"
+    )
+    timestamp: datetime = Field(
+        default_factory=datetime.now, description="Response timestamp"
+    )

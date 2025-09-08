@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Request, status
-from sqlalchemy.ext.asyncio import AsyncSession
 import uuid
 from typing import Optional
+
+from fastapi import APIRouter, Depends, Request, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.database import get_session
 from api.core.logging import get_logger
@@ -43,7 +44,6 @@ from api.src.keywords.service import (
     SubnicheService,
 )
 
-
 # Set up logger for this module
 logger = get_logger(__name__)
 
@@ -65,7 +65,9 @@ def get_niche_service(session: AsyncSession = Depends(get_session)) -> NicheServ
 
 
 # ===== Subniche Dependencies =====
-def get_subniche_service(session: AsyncSession = Depends(get_session)) -> SubnicheService:
+def get_subniche_service(
+    session: AsyncSession = Depends(get_session),
+) -> SubnicheService:
     """Dependency for getting subniche service instance."""
     repository = SubnicheRepository(session)
     return SubnicheService(repository)
@@ -79,14 +81,18 @@ def get_keyword_service(session: AsyncSession = Depends(get_session)) -> Keyword
 
 
 # ===== Keyword History Search Dependencies =====
-def get_keyword_history_search_service(session: AsyncSession = Depends(get_session)) -> KeywordHistorySearchService:
+def get_keyword_history_search_service(
+    session: AsyncSession = Depends(get_session),
+) -> KeywordHistorySearchService:
     """Dependency for getting keyword history search service instance."""
     repository = KeywordHistorySearchRepository(session)
     return KeywordHistorySearchService(repository)
 
 
 # ===== Keyword History Dependencies =====
-def get_keyword_history_service(session: AsyncSession = Depends(get_session)) -> KeywordHistoryService:
+def get_keyword_history_service(
+    session: AsyncSession = Depends(get_session),
+) -> KeywordHistoryService:
     """Dependency for getting keyword history service instance."""
     repository = KeywordHistoryRepository(session)
     return KeywordHistoryService(repository)
@@ -112,7 +118,6 @@ async def get_all_domains(
 async def get_domain(
     domain_id: uuid.UUID,
     service: DomainService = Depends(get_domain_service),
-    
 ) -> DomainResponse:
     """Get domain by ID."""
     logger.debug(f"Fetching domain {domain_id}")
@@ -125,7 +130,12 @@ async def get_domain(
         raise
 
 
-@router.post("/domains", response_model=DomainResponse, status_code=status.HTTP_201_CREATED, tags=["domains"])
+@router.post(
+    "/domains",
+    response_model=DomainResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["domains"],
+)
 async def create_domain(
     domain_data: DomainCreate,
     request: Request,
@@ -152,7 +162,9 @@ async def update_domain(
     """Update domain by ID."""
     logger.debug(f"Updating domain {domain_id}")
     try:
-        domain = await service.update_domain(domain_id, domain_data, request.state.user_id)
+        domain = await service.update_domain(
+            domain_id, domain_data, request.state.user_id
+        )
         logger.info(f"Updated domain {domain_id}")
         return domain
     except Exception as e:
@@ -160,11 +172,12 @@ async def update_domain(
         raise
 
 
-@router.delete("/domains/{domain_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["domains"])
+@router.delete(
+    "/domains/{domain_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["domains"]
+)
 async def delete_domain(
     domain_id: uuid.UUID,
     service: DomainService = Depends(get_domain_service),
-    
 ) -> None:
     """Delete domain by ID."""
     logger.debug(f"Deleting domain {domain_id}")
@@ -180,7 +193,7 @@ async def delete_domain(
 # @router.get("/niches", response_model=list[NicheResponse], tags=["niches"])
 # async def get_all_niches(
 #     service: NicheService = Depends(get_niche_service),
-    
+
 # ) -> list[NicheResponse]:
 #     """Get all niches."""
 #     logger.debug("Fetching all niches")
@@ -197,7 +210,6 @@ async def delete_domain(
 async def get_niche(
     niche_id: uuid.UUID,
     service: NicheService = Depends(get_niche_service),
-    
 ) -> NicheResponse:
     """Get niche by ID."""
     logger.debug(f"Fetching niche {niche_id}")
@@ -210,11 +222,12 @@ async def get_niche(
         raise
 
 
-@router.get("/domains/{domain_id}/niches", response_model=list[NicheResponse], tags=["niches"])
+@router.get(
+    "/domains/{domain_id}/niches", response_model=list[NicheResponse], tags=["niches"]
+)
 async def get_niches_by_domain(
     domain_id: uuid.UUID,
     service: NicheService = Depends(get_niche_service),
-    
 ) -> list[NicheResponse]:
     """Get niches by domain ID."""
     logger.debug(f"Fetching niches for domain {domain_id}")
@@ -227,7 +240,12 @@ async def get_niches_by_domain(
         raise
 
 
-@router.post("/niches", response_model=NicheResponse, status_code=status.HTTP_201_CREATED, tags=["niches"])
+@router.post(
+    "/niches",
+    response_model=NicheResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["niches"],
+)
 async def create_niche(
     niche_data: NicheCreate,
     request: Request,
@@ -262,11 +280,12 @@ async def update_niche(
         raise
 
 
-@router.delete("/niches/{niche_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["niches"])
+@router.delete(
+    "/niches/{niche_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["niches"]
+)
 async def delete_niche(
     niche_id: uuid.UUID,
     service: NicheService = Depends(get_niche_service),
-    
 ) -> None:
     """Delete niche by ID."""
     logger.debug(f"Deleting niche {niche_id}")
@@ -282,7 +301,7 @@ async def delete_niche(
 # @router.get("/subniches", response_model=list[SubnicheResponse], tags=["subniches"])
 # async def get_all_subniches(
 #     service: SubnicheService = Depends(get_subniche_service),
-    
+
 # ) -> list[SubnicheResponse]:
 #     """Get all subniches."""
 #     logger.debug("Fetching all subniches")
@@ -295,11 +314,12 @@ async def delete_niche(
 #         raise
 
 
-@router.get("/subniches/{subniche_id}", response_model=SubnicheResponse, tags=["subniches"])
+@router.get(
+    "/subniches/{subniche_id}", response_model=SubnicheResponse, tags=["subniches"]
+)
 async def get_subniche(
     subniche_id: uuid.UUID,
     service: SubnicheService = Depends(get_subniche_service),
-    
 ) -> SubnicheResponse:
     """Get subniche by ID."""
     logger.debug(f"Fetching subniche {subniche_id}")
@@ -312,11 +332,14 @@ async def get_subniche(
         raise
 
 
-@router.get("/niches/{niche_id}/subniches", response_model=list[SubnicheResponse], tags=["subniches"])
+@router.get(
+    "/niches/{niche_id}/subniches",
+    response_model=list[SubnicheResponse],
+    tags=["subniches"],
+)
 async def get_subniches_by_niche(
     niche_id: uuid.UUID,
     service: SubnicheService = Depends(get_subniche_service),
-    
 ) -> list[SubnicheResponse]:
     """Get subniches by niche ID."""
     logger.debug(f"Fetching subniches for niche {niche_id}")
@@ -329,7 +352,12 @@ async def get_subniches_by_niche(
         raise
 
 
-@router.post("/subniches", response_model=SubnicheResponse, status_code=status.HTTP_201_CREATED, tags=["subniches"])
+@router.post(
+    "/subniches",
+    response_model=SubnicheResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["subniches"],
+)
 async def create_subniche(
     subniche_data: SubnicheCreate,
     request: Request,
@@ -346,7 +374,9 @@ async def create_subniche(
         raise
 
 
-@router.patch("/subniches/{subniche_id}", response_model=SubnicheResponse, tags=["subniches"])
+@router.patch(
+    "/subniches/{subniche_id}", response_model=SubnicheResponse, tags=["subniches"]
+)
 async def update_subniche(
     subniche_id: uuid.UUID,
     subniche_data: SubnicheUpdate,
@@ -356,7 +386,9 @@ async def update_subniche(
     """Update subniche by ID."""
     logger.debug(f"Updating subniche {subniche_id}")
     try:
-        subniche = await service.update_subniche(subniche_id, subniche_data, request.state.user_id)
+        subniche = await service.update_subniche(
+            subniche_id, subniche_data, request.state.user_id
+        )
         logger.info(f"Updated subniche {subniche_id}")
         return subniche
     except Exception as e:
@@ -364,11 +396,14 @@ async def update_subniche(
         raise
 
 
-@router.delete("/subniches/{subniche_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["subniches"])
+@router.delete(
+    "/subniches/{subniche_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["subniches"],
+)
 async def delete_subniche(
     subniche_id: uuid.UUID,
     service: SubnicheService = Depends(get_subniche_service),
-    
 ) -> None:
     """Delete subniche by ID."""
     logger.debug(f"Deleting subniche {subniche_id}")
@@ -401,7 +436,10 @@ async def get_all_keywords(
     """Get all keywords with filtering and pagination."""
     logger.debug("Fetching keywords with filters and pagination")
     try:
-        is_leader = "leader" in request.state.user_role.lower() or "admin" in request.state.user_role.lower()
+        is_leader = (
+            "leader" in request.state.user_role.lower()
+            or "admin" in request.state.user_role.lower()
+        )
         result = await service.get_filtered_and_paginated_keywords(
             user_id=request.state.user_id,
             is_leader=is_leader,
@@ -418,7 +456,9 @@ async def get_all_keywords(
             page=page,
             limit=limit,
         )
-        logger.info(f"Retrieved {len(result.items)} keywords out of {result.total_items} total")
+        logger.info(
+            f"Retrieved {len(result.items)} keywords out of {result.total_items} total"
+        )
         return result
     except Exception as e:
         logger.error(f"Failed to fetch keywords: {str(e)}")
@@ -429,7 +469,6 @@ async def get_all_keywords(
 async def get_keyword(
     keyword_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> KeywordResponse:
     """Get keyword by ID."""
     logger.debug(f"Fetching keyword {keyword_id}")
@@ -442,11 +481,14 @@ async def get_keyword(
         raise
 
 
-@router.get("/domains/{domain_id}/keywords", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get(
+    "/domains/{domain_id}/keywords",
+    response_model=list[KeywordResponse],
+    tags=["keywords"],
+)
 async def get_keywords_by_domain(
     domain_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> list[KeywordResponse]:
     """Get keywords by domain ID."""
     logger.debug(f"Fetching keywords for domain {domain_id}")
@@ -459,11 +501,14 @@ async def get_keywords_by_domain(
         raise
 
 
-@router.get("/niches/{niche_id}/keywords", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get(
+    "/niches/{niche_id}/keywords",
+    response_model=list[KeywordResponse],
+    tags=["keywords"],
+)
 async def get_keywords_by_niche(
     niche_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> list[KeywordResponse]:
     """Get keywords by niche ID."""
     logger.debug(f"Fetching keywords for niche {niche_id}")
@@ -476,11 +521,14 @@ async def get_keywords_by_niche(
         raise
 
 
-@router.get("/subniches/{subniche_id}/keywords", response_model=list[KeywordResponse], tags=["keywords"])
+@router.get(
+    "/subniches/{subniche_id}/keywords",
+    response_model=list[KeywordResponse],
+    tags=["keywords"],
+)
 async def get_keywords_by_subniche(
     subniche_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> list[KeywordResponse]:
     """Get keywords by subniche ID."""
     logger.debug(f"Fetching keywords for subniche {subniche_id}")
@@ -493,13 +541,9 @@ async def get_keywords_by_subniche(
         raise
 
 
-
-
-
 @router.get("/favorites", response_model=list[KeywordResponse], tags=["keywords"])
 async def get_favorite_keywords(
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> list[KeywordResponse]:
     """Get favorite keywords."""
     logger.debug("Fetching favorite keywords")
@@ -512,7 +556,12 @@ async def get_favorite_keywords(
         raise
 
 
-@router.post("", response_model=KeywordResponse, status_code=status.HTTP_201_CREATED, tags=["keywords"])
+@router.post(
+    "",
+    response_model=KeywordResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["keywords"],
+)
 async def create_keyword(
     keyword_data: KeywordCreate,
     request: Request,
@@ -539,7 +588,9 @@ async def update_keyword(
     """Update keyword by ID."""
     logger.debug(f"Updating keyword {keyword_id}")
     try:
-        keyword = await service.update_keyword(keyword_id, keyword_data, request.state.user_id)
+        keyword = await service.update_keyword(
+            keyword_id, keyword_data, request.state.user_id
+        )
         logger.info(f"Updated keyword {keyword_id}")
         return keyword
     except Exception as e:
@@ -547,11 +598,12 @@ async def update_keyword(
         raise
 
 
-@router.delete("/{keyword_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["keywords"])
+@router.delete(
+    "/{keyword_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["keywords"]
+)
 async def delete_keyword(
     keyword_id: uuid.UUID,
     service: KeywordService = Depends(get_keyword_service),
-    
 ) -> None:
     """Delete keyword by ID."""
     logger.debug(f"Deleting keyword {keyword_id}")
@@ -564,10 +616,13 @@ async def delete_keyword(
 
 
 # ===== Keyword History Search Routes =====
-@router.get("/history-searches", response_model=list[KeywordHistorySearchResponse], tags=["keyword-history-search"])
+@router.get(
+    "/history-searches",
+    response_model=list[KeywordHistorySearchResponse],
+    tags=["keyword-history-search"],
+)
 async def get_all_history_searches(
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
-    
 ) -> list[KeywordHistorySearchResponse]:
     """Get all keyword history searches."""
     logger.debug("Fetching all keyword history searches")
@@ -580,11 +635,14 @@ async def get_all_history_searches(
         raise
 
 
-@router.get("/history-searches/{history_id}", response_model=KeywordHistorySearchResponse, tags=["keyword-history-search"])
+@router.get(
+    "/history-searches/{history_id}",
+    response_model=KeywordHistorySearchResponse,
+    tags=["keyword-history-search"],
+)
 async def get_history_search(
     history_id: uuid.UUID,
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
-    
 ) -> KeywordHistorySearchResponse:
     """Get keyword history search by ID."""
     logger.debug(f"Fetching keyword history search {history_id}")
@@ -597,28 +655,39 @@ async def get_history_search(
         raise
 
 
-@router.get("/{keyword_id}/history-searches", response_model=list[KeywordHistorySearchResponse], tags=["keyword-history-search"])
+@router.get(
+    "/{keyword_id}/history-searches",
+    response_model=list[KeywordHistorySearchResponse],
+    tags=["keyword-history-search"],
+)
 async def get_history_searches_by_keyword(
     keyword_id: uuid.UUID,
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
-    
 ) -> list[KeywordHistorySearchResponse]:
     """Get keyword history searches by keyword ID."""
     logger.debug(f"Fetching keyword history searches for keyword {keyword_id}")
     try:
         histories = await service.get_history_searches_by_keyword(keyword_id)
-        logger.info(f"Retrieved {len(histories)} keyword history searches for keyword {keyword_id}")
+        logger.info(
+            f"Retrieved {len(histories)} keyword history searches for keyword {keyword_id}"
+        )
         return histories
     except Exception as e:
-        logger.error(f"Failed to fetch keyword history searches for keyword {keyword_id}: {str(e)}")
+        logger.error(
+            f"Failed to fetch keyword history searches for keyword {keyword_id}: {str(e)}"
+        )
         raise
 
 
-@router.post("/history-searches", response_model=KeywordHistorySearchResponse, status_code=status.HTTP_201_CREATED, tags=["keyword-history-search"])
+@router.post(
+    "/history-searches",
+    response_model=KeywordHistorySearchResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["keyword-history-search"],
+)
 async def create_history_search(
     history_data: KeywordHistorySearchCreate,
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
-    
 ) -> KeywordHistorySearchResponse:
     """Create a new keyword history search."""
     logger.debug("Creating new keyword history search")
@@ -631,12 +700,15 @@ async def create_history_search(
         raise
 
 
-@router.patch("/history-searches/{history_id}", response_model=KeywordHistorySearchResponse, tags=["keyword-history-search"])
+@router.patch(
+    "/history-searches/{history_id}",
+    response_model=KeywordHistorySearchResponse,
+    tags=["keyword-history-search"],
+)
 async def update_history_search(
     history_id: uuid.UUID,
     history_data: KeywordHistorySearchUpdate,
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
-    
 ) -> KeywordHistorySearchResponse:
     """Update keyword history search by ID."""
     logger.debug(f"Updating keyword history search {history_id}")
@@ -649,11 +721,14 @@ async def update_history_search(
         raise
 
 
-@router.delete("/history-searches/{history_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["keyword-history-search"])
+@router.delete(
+    "/history-searches/{history_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["keyword-history-search"],
+)
 async def delete_history_search(
     history_id: uuid.UUID,
     service: KeywordHistorySearchService = Depends(get_keyword_history_search_service),
-    
 ) -> None:
     """Delete keyword history search by ID."""
     logger.debug(f"Deleting keyword history search {history_id}")
@@ -666,10 +741,11 @@ async def delete_history_search(
 
 
 # ===== Keyword History Routes =====
-@router.get("/histories", response_model=list[KeywordHistoryResponse], tags=["keyword-history"])
+@router.get(
+    "/histories", response_model=list[KeywordHistoryResponse], tags=["keyword-history"]
+)
 async def get_all_histories(
     service: KeywordHistoryService = Depends(get_keyword_history_service),
-    
 ) -> list[KeywordHistoryResponse]:
     """Get all keyword histories."""
     logger.debug("Fetching all keyword histories")
@@ -682,11 +758,14 @@ async def get_all_histories(
         raise
 
 
-@router.get("/histories/{history_id}", response_model=KeywordHistoryResponse, tags=["keyword-history"])
+@router.get(
+    "/histories/{history_id}",
+    response_model=KeywordHistoryResponse,
+    tags=["keyword-history"],
+)
 async def get_history(
     history_id: uuid.UUID,
     service: KeywordHistoryService = Depends(get_keyword_history_service),
-    
 ) -> KeywordHistoryResponse:
     """Get keyword history by ID."""
     logger.debug(f"Fetching keyword history {history_id}")
@@ -699,28 +778,39 @@ async def get_history(
         raise
 
 
-@router.get("/{keyword_id}/histories", response_model=list[KeywordHistoryResponse], tags=["keyword-history"])
+@router.get(
+    "/{keyword_id}/histories",
+    response_model=list[KeywordHistoryResponse],
+    tags=["keyword-history"],
+)
 async def get_histories_by_keyword(
     keyword_id: uuid.UUID,
     service: KeywordHistoryService = Depends(get_keyword_history_service),
-    
 ) -> list[KeywordHistoryResponse]:
     """Get keyword histories by keyword ID."""
     logger.debug(f"Fetching keyword histories for keyword {keyword_id}")
     try:
         histories = await service.get_histories_by_keyword(keyword_id)
-        logger.info(f"Retrieved {len(histories)} keyword histories for keyword {keyword_id}")
+        logger.info(
+            f"Retrieved {len(histories)} keyword histories for keyword {keyword_id}"
+        )
         return histories
     except Exception as e:
-        logger.error(f"Failed to fetch keyword histories for keyword {keyword_id}: {str(e)}")
+        logger.error(
+            f"Failed to fetch keyword histories for keyword {keyword_id}: {str(e)}"
+        )
         raise
 
 
-@router.post("/histories", response_model=KeywordHistoryResponse, status_code=status.HTTP_201_CREATED, tags=["keyword-history"])
+@router.post(
+    "/histories",
+    response_model=KeywordHistoryResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["keyword-history"],
+)
 async def create_history(
     history_data: KeywordHistoryCreate,
     service: KeywordHistoryService = Depends(get_keyword_history_service),
-    
 ) -> KeywordHistoryResponse:
     """Create a new keyword history."""
     logger.debug("Creating new keyword history")
@@ -733,12 +823,15 @@ async def create_history(
         raise
 
 
-@router.patch("/histories/{history_id}", response_model=KeywordHistoryResponse, tags=["keyword-history"])
+@router.patch(
+    "/histories/{history_id}",
+    response_model=KeywordHistoryResponse,
+    tags=["keyword-history"],
+)
 async def update_history(
     history_id: uuid.UUID,
     history_data: KeywordHistoryUpdate,
     service: KeywordHistoryService = Depends(get_keyword_history_service),
-    
 ) -> KeywordHistoryResponse:
     """Update keyword history by ID."""
     logger.debug(f"Updating keyword history {history_id}")
@@ -751,11 +844,14 @@ async def update_history(
         raise
 
 
-@router.delete("/histories/{history_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["keyword-history"])
+@router.delete(
+    "/histories/{history_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["keyword-history"],
+)
 async def delete_history(
     history_id: uuid.UUID,
     service: KeywordHistoryService = Depends(get_keyword_history_service),
-    
 ) -> None:
     """Delete keyword history by ID."""
     logger.debug(f"Deleting keyword history {history_id}")
@@ -764,4 +860,4 @@ async def delete_history(
         logger.info(f"Deleted keyword history {history_id}")
     except Exception as e:
         logger.error(f"Failed to delete keyword history {history_id}: {str(e)}")
-        raise 
+        raise

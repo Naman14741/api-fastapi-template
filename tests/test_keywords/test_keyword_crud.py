@@ -6,8 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.main import app
-from api.src.keywords.models import Keyword, Domain, Niche, Subniche
+from api.src.keywords.models import Domain, Keyword, Niche, Subniche
 from tests.conftest import MOCK_USER_ID
 
 pytestmark = [
@@ -24,19 +23,19 @@ async def setup_test_data(session: AsyncSession):
     session.add(domain)
     await session.commit()
     await session.refresh(domain)
-    
+
     # Create niche
     niche = Niche(id=uuid.uuid4(), name="Test Niche", domain_id=domain.id)
     session.add(niche)
     await session.commit()
     await session.refresh(niche)
-    
+
     # Create subniche
     subniche = Subniche(id=uuid.uuid4(), name="Test Subniche", niche_id=niche.id)
     session.add(subniche)
     await session.commit()
     await session.refresh(subniche)
-    
+
     return domain, niche, subniche
 
 
@@ -48,7 +47,7 @@ async def test_create_keyword_status_code(
 ) -> None:
     """Test creating a keyword returns correct status code."""
     domain, niche, subniche = setup_test_data
-    
+
     keyword_data = {
         "prefix": "test",
         "main_keyword": "keyword",
@@ -57,7 +56,7 @@ async def test_create_keyword_status_code(
         "niche_id": str(niche.id),
         "list_sub_niche_id": [str(subniche.id)],
     }
-    
+
     response = await client.post(
         "/keywords/",
         json=keyword_data,
@@ -74,7 +73,7 @@ async def test_create_keyword_saved_in_db(
 ) -> None:
     """Test created keyword is properly saved in database."""
     domain, niche, subniche = setup_test_data
-    
+
     keyword_data = {
         "prefix": "test",
         "main_keyword": "keyword",
@@ -83,7 +82,7 @@ async def test_create_keyword_saved_in_db(
         "niche_id": str(niche.id),
         "list_sub_niche_id": [str(subniche.id)],
     }
-    
+
     response = await client.post(
         "/keywords/",
         json=keyword_data,
@@ -107,7 +106,7 @@ async def test_get_keyword_status_code(
 ) -> None:
     """Test getting a keyword returns correct status code."""
     domain, niche, subniche = setup_test_data
-    
+
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
@@ -138,7 +137,7 @@ async def test_update_keyword_status_code(
 ) -> None:
     """Test updating a keyword returns correct status code."""
     domain, niche, subniche = setup_test_data
-    
+
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
@@ -175,7 +174,7 @@ async def test_update_keyword_in_db(
 ) -> None:
     """Test keyword is properly updated in database."""
     domain, niche, subniche = setup_test_data
-    
+
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
@@ -216,7 +215,7 @@ async def test_delete_keyword_status_code(
 ) -> None:
     """Test deleting a keyword returns correct status code."""
     domain, niche, subniche = setup_test_data
-    
+
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
@@ -247,7 +246,7 @@ async def test_delete_keyword_from_db(
 ) -> None:
     """Test keyword is properly deleted from database."""
     domain, niche, subniche = setup_test_data
-    
+
     # Create test keyword first
     keyword = Keyword(
         id=uuid.uuid4(),
@@ -269,4 +268,3 @@ async def test_delete_keyword_from_db(
 
     deleted_keyword = await session.get(Keyword, keyword.id)
     assert deleted_keyword is None
-

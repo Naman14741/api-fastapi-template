@@ -5,9 +5,9 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.conftest import MOCK_USER_ID
-from api.main import app
+
 from api.src.keywords.models import Domain
+from tests.conftest import MOCK_USER_ID
 
 pytestmark = [
     pytest.mark.asyncio,
@@ -24,12 +24,12 @@ async def test_create_domain_status_code(
     domain_data = {
         "name": "Test Domain 111",
     }
-    
+
     response = await client.post(
         "/keywords/domains/",
         json=domain_data,
     )
-    print("response",response)
+    print("response", response)
     assert response.status_code == status.HTTP_201_CREATED
 
 
@@ -42,7 +42,7 @@ async def test_create_domain_saved_in_db(
     domain_data = {
         "name": "Test Domain DB",
     }
-    
+
     response = await client.post(
         "/keywords/domains/",
         json=domain_data,
@@ -200,10 +200,7 @@ async def test_list_domains_data(
 ) -> None:
     """Test listing domains returns correct data."""
     # Create test domains first
-    domains = [
-        Domain(id=uuid.uuid4(), name=f"Test Domain List {i}")
-        for i in range(3)
-    ]
+    domains = [Domain(id=uuid.uuid4(), name=f"Test Domain List {i}") for i in range(3)]
     for domain in domains:
         session.add(domain)
     await session.commit()
@@ -218,4 +215,4 @@ async def test_list_domains_data(
     assert all(isinstance(d["name"], str) for d in domains_data)
     # Verify our test domains are in the list
     domain_names = [d["name"] for d in domains_data]
-    assert all(d.name in domain_names for d in domains) 
+    assert all(d.name in domain_names for d in domains)

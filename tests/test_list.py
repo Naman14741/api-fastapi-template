@@ -22,4 +22,4 @@ ALL_TESTS = CORE_TESTS + KEYWORD_TESTS
 pytest_markers = {
     "core": "Core API functionality tests",
     "keywords": "Keyword domain tests",
-} 
+}

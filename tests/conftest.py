@@ -1,19 +1,14 @@
 import logging
-import os
 import uuid
 from collections.abc import AsyncGenerator
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    create_async_engine,
-    async_sessionmaker,
-)
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from api.core.database import Base
 from api.core.config import settings
+from api.core.database import Base
 from api.main import app as fastapi_app
 
 # Test database URL for SQLite
@@ -99,14 +94,14 @@ def auth_settings():
     original_auth_enabled = settings.AUTH_ENABLED
     original_mock_user_id = settings.MOCK_USER_ID
     original_mock_user_role = settings.MOCK_USER_ROLE
-    
+
     # Set test settings
     settings.AUTH_ENABLED = False
     settings.MOCK_USER_ID = MOCK_USER_ID
     settings.MOCK_USER_ROLE = MOCK_USER_ROLE_STAFF
-    
+
     yield settings
-    
+
     # Restore original settings
     settings.AUTH_ENABLED = original_auth_enabled
     settings.MOCK_USER_ID = original_mock_user_id
@@ -120,14 +115,14 @@ def admin_settings():
     original_auth_enabled = settings.AUTH_ENABLED
     original_mock_user_id = settings.MOCK_USER_ID
     original_mock_user_role = settings.MOCK_USER_ROLE
-    
+
     # Set test settings
     settings.AUTH_ENABLED = False
     settings.MOCK_USER_ID = MOCK_USER_ID
     settings.MOCK_USER_ROLE = MOCK_USER_ROLE_ADMIN
-    
+
     yield settings
-    
+
     # Restore original settings
     settings.AUTH_ENABLED = original_auth_enabled
     settings.MOCK_USER_ID = original_mock_user_id
@@ -141,14 +136,14 @@ def leader_settings():
     original_auth_enabled = settings.AUTH_ENABLED
     original_mock_user_id = settings.MOCK_USER_ID
     original_mock_user_role = settings.MOCK_USER_ROLE
-    
+
     # Set test settings
     settings.AUTH_ENABLED = False
     settings.MOCK_USER_ID = MOCK_USER_ID
     settings.MOCK_USER_ROLE = MOCK_USER_ROLE_LEADER
-    
+
     yield settings
-    
+
     # Restore original settings
     settings.AUTH_ENABLED = original_auth_enabled
     settings.MOCK_USER_ID = original_mock_user_id
@@ -162,14 +157,14 @@ def staff_settings():
     original_auth_enabled = settings.AUTH_ENABLED
     original_mock_user_id = settings.MOCK_USER_ID
     original_mock_user_role = settings.MOCK_USER_ROLE
-    
+
     # Set test settings
     settings.AUTH_ENABLED = False
     settings.MOCK_USER_ID = MOCK_USER_ID
     settings.MOCK_USER_ROLE = MOCK_USER_ROLE_STAFF
-    
+
     yield settings
-    
+
     # Restore original settings
     settings.AUTH_ENABLED = original_auth_enabled
     settings.MOCK_USER_ID = original_mock_user_id

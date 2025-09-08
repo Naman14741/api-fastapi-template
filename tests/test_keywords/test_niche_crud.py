@@ -5,9 +5,9 @@ from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from tests.conftest import MOCK_USER_ID
-from api.main import app
+
 from api.src.keywords.models import Domain, Niche
+from tests.conftest import MOCK_USER_ID
 
 pytestmark = [
     pytest.mark.asyncio,
@@ -33,12 +33,12 @@ async def test_create_niche_status_code(
 ) -> None:
     """Test creating a niche returns correct status code."""
     domain = setup_test_domain
-    
+
     niche_data = {
         "name": "Test Niche",
         "domain_id": str(domain.id),
     }
-    
+
     response = await client.post(
         "/keywords/niches/",
         json=niche_data,
@@ -55,12 +55,12 @@ async def test_create_niche_saved_in_db(
 ) -> None:
     """Test created niche is properly saved in database."""
     domain = setup_test_domain
-    
+
     niche_data = {
         "name": "Test Niche DB",
         "domain_id": str(domain.id),
     }
-    
+
     response = await client.post(
         "/keywords/niches/",
         json=niche_data,
@@ -82,7 +82,7 @@ async def test_get_niche_status_code(
 ) -> None:
     """Test getting a niche returns correct status code."""
     domain = setup_test_domain
-    
+
     # Create test niche first
     niche = Niche(id=uuid.uuid4(), name="Test Niche Get", domain_id=domain.id)
     session.add(niche)
@@ -103,7 +103,7 @@ async def test_get_niche_data(
 ) -> None:
     """Test getting a niche returns correct data."""
     domain = setup_test_domain
-    
+
     # Create test niche first
     niche = Niche(id=uuid.uuid4(), name="Test Niche Get Data", domain_id=domain.id)
     session.add(niche)
@@ -127,7 +127,7 @@ async def test_update_niche_status_code(
 ) -> None:
     """Test updating a niche returns correct status code."""
     domain = setup_test_domain
-    
+
     # Create test niche first
     niche = Niche(id=uuid.uuid4(), name="Test Niche Update", domain_id=domain.id)
     session.add(niche)
@@ -153,7 +153,7 @@ async def test_update_niche_in_db(
 ) -> None:
     """Test niche is properly updated in database."""
     domain = setup_test_domain
-    
+
     # Create test niche first
     niche = Niche(id=uuid.uuid4(), name="Test Niche Update DB", domain_id=domain.id)
     session.add(niche)
@@ -182,7 +182,7 @@ async def test_delete_niche_status_code(
 ) -> None:
     """Test deleting a niche returns correct status code."""
     domain = setup_test_domain
-    
+
     # Create test niche first
     niche = Niche(id=uuid.uuid4(), name="Test Niche Delete", domain_id=domain.id)
     session.add(niche)
@@ -203,7 +203,7 @@ async def test_delete_niche_from_db(
 ) -> None:
     """Test niche is properly deleted from database."""
     domain = setup_test_domain
-    
+
     # Create test niche first
     niche = Niche(id=uuid.uuid4(), name="Test Niche Delete DB", domain_id=domain.id)
     session.add(niche)
@@ -238,7 +238,7 @@ async def test_list_niches_data(
 ) -> None:
     """Test listing niches returns correct data."""
     domain = setup_test_domain
-    
+
     # Create test niches first
     niches = [
         Niche(id=uuid.uuid4(), name=f"Test Niche List {i}", domain_id=domain.id)
@@ -269,7 +269,7 @@ async def test_get_niches_by_domain_status_code(
 ) -> None:
     """Test getting niches by domain returns correct status code."""
     domain = setup_test_domain
-    
+
     response = await client.get(
         f"/keywords/domains/{domain.id}/niches/",
     )
@@ -285,7 +285,7 @@ async def test_get_niches_by_domain_data(
 ) -> None:
     """Test getting niches by domain returns correct data."""
     domain = setup_test_domain
-    
+
     # Create test niches first
     niches = [
         Niche(id=uuid.uuid4(), name=f"Test Niche Domain {i}", domain_id=domain.id)
@@ -306,4 +306,4 @@ async def test_get_niches_by_domain_data(
     assert all(n["domain_id"] == str(domain.id) for n in niches_data)
     # Verify our test niches are in the list
     niche_names = [n["name"] for n in niches_data]
-    assert all(n.name in niche_names for n in niches) 
+    assert all(n.name in niche_names for n in niches)
